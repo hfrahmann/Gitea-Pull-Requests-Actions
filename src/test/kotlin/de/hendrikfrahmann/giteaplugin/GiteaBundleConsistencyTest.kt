@@ -108,7 +108,7 @@ class GiteaBundleConsistencyTest {
       properties.stringPropertyNames().sorted().mapNotNull { key ->
         val english = bundle.getProperty(key) ?: return@mapNotNull null
         val extra = parameters(properties.getProperty(key)) - parameters(english)
-        if (extra.isEmpty()) null else "${file.name} $key: ${extra.joinToString { "{$it}" }} not in the English text"
+        extra.takeIf { it.isNotEmpty() }?.let { "${file.name} $key: ${it.joinToString { p -> "{$p}" }} not in the English text" }
       }
     }
     assertEquals(emptyList<String>(), wrong)
