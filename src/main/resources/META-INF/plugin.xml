@@ -22,17 +22,22 @@
   <!-- Gitea issues as tasks; everything touching com.intellij.tasks is in the tasks/ package -->
   <depends optional="true" config-file="gitea-tasks.xml">com.intellij.tasks</depends>
   <depends optional="true" config-file="gitea-yaml.xml">org.jetbrains.plugins.yaml</depends>
+  <!-- Gitea tools for the IDE's MCP server (opt-in in the settings); everything touching com.intellij.mcpserver is in mcp/server -->
+  <depends optional="true" config-file="gitea-mcp.xml">com.intellij.mcpServer</depends>
 
   <!--
     VCS platform modules we use directly. Core modules up to 2026.2; from 2026.3 they live in the separate
     "Version Control" plugin (com.intellij.platform.vcs), and a v1 <depends> on Git4Idea doesn't make them visible.
-    All four are public modules.
+    All of them are public modules.
   -->
   <dependencies>
     <module name="intellij.platform.vcs"/>
     <module name="intellij.platform.vcs.impl"/>
     <module name="intellij.platform.vcs.dvcs"/>
     <module name="intellij.platform.vcs.dvcs.impl"/>
+    <!-- the "Gitea Checks" column (vcsLogCommitStatusProvider) -->
+    <module name="intellij.platform.vcs.log"/>
+    <module name="intellij.platform.vcs.log.impl"/>
     <!-- For the bundled jackson-module-kotlin; a public module in every supported version. -->
     <module name="intellij.libraries.kotlin.reflect"/>
   </dependencies>
@@ -49,16 +54,34 @@
     <!-- inside a Gitea view the Refresh shortcut (Cmd+R) only reloads it, not also Replace / Rerun -->
     <actionPromoter implementation="de.hendrikfrahmann.giteaplugin.ui.action.GiteaRefreshActionPromoter"/>
     <!-- Settings | Version Control | Gitea (accounts, connections), next to GitHub and GitLab (same parent and weight as
-         theirs), with the child page "Settings" -->
+         theirs); the behaviour options are on Settings | Tools | Gitea (refresh) with the child pages Pull Requests,
+         Actions and MCP (in this order: the Settings tree sorts by groupWeight, then by name). The Tools pages are
+         application-level like their storage (de.hendrikfrahmann.giteaplugin.xml, shared by all projects), so the tree
+         doesn't mark them "current project only". -->
     <projectConfigurable id="de.hendrikfrahmann.giteaplugin.settings"
                          parentId="project.propVCSSupport.Mappings"
                          groupWeight="-500"
                          displayName="Gitea"
                          instance="de.hendrikfrahmann.giteaplugin.settings.GiteaSettingsConfigurable"/>
-    <projectConfigurable id="de.hendrikfrahmann.giteaplugin.settings.general"
-                         parentId="de.hendrikfrahmann.giteaplugin.settings"
-                         bundle="messages.GiteaBundle" key="settings.general.display.name"
-                         instance="de.hendrikfrahmann.giteaplugin.settings.GiteaGeneralSettingsConfigurable"/>
+    <applicationConfigurable id="de.hendrikfrahmann.giteaplugin.settings.general"
+                             parentId="tools"
+                             bundle="messages.GiteaBundle" key="settings.general.display.name"
+                             instance="de.hendrikfrahmann.giteaplugin.settings.GiteaGeneralSettingsConfigurable"/>
+    <applicationConfigurable id="de.hendrikfrahmann.giteaplugin.settings.pullRequests"
+                             parentId="de.hendrikfrahmann.giteaplugin.settings.general"
+                             groupWeight="30"
+                             bundle="messages.GiteaBundle" key="settings.pull.requests.display.name"
+                             instance="de.hendrikfrahmann.giteaplugin.settings.GiteaPullRequestsSettingsConfigurable"/>
+    <applicationConfigurable id="de.hendrikfrahmann.giteaplugin.settings.actions"
+                             parentId="de.hendrikfrahmann.giteaplugin.settings.general"
+                             groupWeight="20"
+                             bundle="messages.GiteaBundle" key="settings.actions.display.name"
+                             instance="de.hendrikfrahmann.giteaplugin.settings.GiteaActionsSettingsConfigurable"/>
+    <applicationConfigurable id="de.hendrikfrahmann.giteaplugin.settings.mcp"
+                             parentId="de.hendrikfrahmann.giteaplugin.settings.general"
+                             groupWeight="10"
+                             bundle="messages.GiteaBundle" key="settings.mcp.display.name"
+                             instance="de.hendrikfrahmann.giteaplugin.settings.GiteaMcpSettingsConfigurable"/>
 
     <toolWindow id="Gitea Pull Requests" icon="/icons/giteaToolWindow.svg" anchor="left" doNotActivateOnStart="true"
                 factoryClass="de.hendrikfrahmann.giteaplugin.pullrequest.ui.toolwindow.GiteaToolWindowFactory"
@@ -70,6 +93,8 @@
                 canCloseContents="true"/>
     <statusBarWidgetFactory id="Gitea.Actions" implementation="de.hendrikfrahmann.giteaplugin.actions.ui.GiteaActionsStatusBarWidgetFactory"
                             order="before Position"/>
+    <!-- "Gitea Checks" column in the Git log: commit statuses per commit, Gitea Actions jobs open in the Actions tool window -->
+    <vcsLogCommitStatusProvider implementation="de.hendrikfrahmann.giteaplugin.log.GiteaCommitChecksProvider"/>
 
     <!-- Review diff in editor tabs -->
     <virtualFileSystem key="giteapr" implementationClass="de.hendrikfrahmann.giteaplugin.pullrequest.file.GiteaVirtualFileSystem"/>
@@ -117,6 +142,8 @@
     <action id="Gitea.Open.Settings" class="de.hendrikfrahmann.giteaplugin.settings.GiteaOpenSettingsAction"
             icon="/icons/gitea.svg"/>
     <action id="Gitea.Open.GeneralSettings" class="de.hendrikfrahmann.giteaplugin.settings.GiteaOpenGeneralSettingsAction"
+            icon="AllIcons.General.Settings"/>
+    <action id="Gitea.Open.ActionsSettings" class="de.hendrikfrahmann.giteaplugin.settings.GiteaOpenActionsSettingsAction"
             icon="AllIcons.General.Settings"/>
     <action id="Gitea.Clone" class="de.hendrikfrahmann.giteaplugin.clone.GiteaCloneAction" icon="/icons/gitea.svg"/>
     <action id="Gitea.Share" class="de.hendrikfrahmann.giteaplugin.share.GiteaShareProjectAction" icon="/icons/gitea.svg">

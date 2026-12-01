@@ -27,6 +27,9 @@ Unofficial plugin for IntelliJ to review Pull Requests, view actions and work wi
 <!-- Plugin description -->
 **Unofficial plugin – not affiliated with or endorsed by Gitea.**
 
+*UI languages: English and Simplified Chinese (AI-generated translation, corrections welcome).
+界面支持简体中文（由 AI 翻译，欢迎指正）。*
+
 Work with [Gitea](https://about.gitea.com) without leaving the IDE: pull requests and code review like the bundled
 GitHub and GitLab plugins, plus **Gitea Actions** in their own tool window.
 
@@ -50,9 +53,15 @@ GitHub and GitLab plugins, plus **Gitea Actions** in their own tool window.
 - Run workflows manually (`workflow_dispatch`), also from the play icons in the workflow file – on Gitea or locally
   in Docker with `gitea-runner exec`, with the local log shown by job and step like on Gitea.
 - Status bar widget, finish notifications, repository secrets and variables.
+- A "Gitea Checks" column in the Git log with the checks of every commit; a click opens the job in the Actions tool
+  window.
+
+**AI assistants**
+- Optional Gitea tools for assistants connected to the IDE's MCP server: read pull requests, reviews, checks, Actions
+  runs and job logs; with a second switch also comment, review, merge and re-run as your account. Off by default.
 
 **Issues**
-- Gitea issues as tasks (*Tools | Tasks | Servers*, needs the bundled "Issue Trackers" plugin).
+- Gitea issues as tasks (*Tools | Tasks | Servers*, needs the "Issue Trackers" plugin).
 
 ---
 

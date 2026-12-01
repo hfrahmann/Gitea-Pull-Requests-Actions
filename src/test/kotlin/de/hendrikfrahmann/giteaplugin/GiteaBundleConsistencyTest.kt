@@ -12,10 +12,13 @@ import java.util.Properties
 /**
  * i18n completeness: every key the code asks for exists, keys built from enum names exist for every value, every key
  * is used, and quotes follow the platform's rule (`MessageFormat` – and with it `''` → `'` – only runs when there are parameters).
+ * Translations (`GiteaBundle_*.properties`) have exactly the English keys and use no parameter the English text lacks.
  */
 class GiteaBundleConsistencyTest {
   private val bundleFile = File("src/main/resources/messages/GiteaBundle.properties")
-  private val bundle = Properties().apply { bundleFile.reader(Charsets.UTF_8).use { load(it) } }
+  private val bundle = load(bundleFile)
+  private val translations = bundleFile.parentFile.listFiles { f -> f.name.startsWith("GiteaBundle_") && f.extension == "properties" }!!
+    .sortedBy { it.name }.associateWith(::load)
   private val sources = File("src/main/kotlin").walk().filter { it.extension == "kt" }.associateWith { it.readText() }
 
   @Test
@@ -59,12 +62,14 @@ class GiteaBundleConsistencyTest {
   fun `quotes match whether the message has parameters`() {
     val parameter = Regex("""\{\d""")
     val loneQuote = Regex("""(?<!')'(?!')""")
-    val wrong = bundle.stringPropertyNames().sorted().mapNotNull { key ->
-      val value = bundle.getProperty(key)
-      when {
-        parameter.containsMatchIn(value) && loneQuote.containsMatchIn(value) -> "$key: single quote is dropped, use ''"
-        !parameter.containsMatchIn(value) && "''" in value -> "$key: no parameters, '' is shown twice"
-        else -> null
+    val wrong = (mapOf(bundleFile to bundle) + translations).flatMap { (file, properties) ->
+      properties.stringPropertyNames().sorted().mapNotNull { key ->
+        val value = properties.getProperty(key)
+        when {
+          parameter.containsMatchIn(value) && loneQuote.containsMatchIn(value) -> "${file.name} $key: single quote is dropped, use ''"
+          !parameter.containsMatchIn(value) && "''" in value -> "${file.name} $key: no parameters, '' is shown twice"
+          else -> null
+        }
       }
     }
     assertEquals(emptyList<String>(), wrong)
@@ -72,7 +77,44 @@ class GiteaBundleConsistencyTest {
 
   @Test
   fun `no duplicate keys`() {
-    val keys = bundleFile.readLines().filter { it.isNotBlank() && !it.startsWith("#") && '=' in it }.map { it.substringBefore('=').trim() }
-    assertTrue(keys.size == keys.toSet().size, "duplicates: ${keys.groupBy { it }.filterValues { it.size > 1 }.keys}")
+    for (file in listOf(bundleFile) + translations.keys) {
+      val keys = file.readLines().filter { it.isNotBlank() && !it.startsWith("#") && '=' in it }.map { it.substringBefore('=').trim() }
+      assertTrue(keys.size == keys.toSet().size, "${file.name} duplicates: ${keys.groupBy { it }.filterValues { it.size > 1 }.keys}")
+    }
+  }
+
+  @Test
+  fun `translations exist`() {
+    assertTrue(translations.isNotEmpty(), "no GiteaBundle_*.properties next to ${bundleFile.name}")
+  }
+
+  /** A missing key silently falls back to English, an extra one is dead; both mean the translation fell behind. */
+  @Test
+  fun `translations have exactly the English keys`() {
+    val english = bundle.stringPropertyNames()
+    val wrong = translations.flatMap { (file, properties) ->
+      val keys = properties.stringPropertyNames()
+      (english - keys).sorted().map { "${file.name} missing: $it" } + (keys - english).sorted().map { "${file.name} extra: $it" }
+    }
+    assertEquals(emptyList<String>(), wrong)
+  }
+
+  /** A translation may drop a parameter (e.g. a plural count Chinese doesn't need) but never invent one. */
+  @Test
+  fun `translations use only the parameters of the English text`() {
+    val parameter = Regex("""\{(\d+)""")
+    fun parameters(value: String) = parameter.findAll(value).map { it.groupValues[1] }.toSet()
+    val wrong = translations.flatMap { (file, properties) ->
+      properties.stringPropertyNames().sorted().mapNotNull { key ->
+        val english = bundle.getProperty(key) ?: return@mapNotNull null
+        val extra = parameters(properties.getProperty(key)) - parameters(english)
+        extra.takeIf { it.isNotEmpty() }?.let { "${file.name} $key: ${it.joinToString { p -> "{$p}" }} not in the English text" }
+      }
+    }
+    assertEquals(emptyList<String>(), wrong)
+  }
+
+  private companion object {
+    fun load(file: File) = Properties().apply { file.reader(Charsets.UTF_8).use { load(it) } }
   }
 }
