@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Gitea tools for AI assistants via the IDE's MCP server (`giteapr_…`, categories "Gitea Pull Requests" and "Gitea
   Actions"): read pull requests, reviews, checks, runs and job logs; optionally also comment, review, merge, re-run and
   dispatch. Off by default, see *Settings | Tools | Gitea | MCP*.
+- Simplified Chinese user interface, shown when the IDE language is set to Chinese (Simplified). The wording follows
+  the IDE's own Chinese GitLab and GitHub integrations and Gitea's Chinese UI (e.g. 合并请求 for pull requests).
 
 ## [1.0.5] - 2026-11-20
 

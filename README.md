@@ -27,6 +27,9 @@ Unofficial plugin for IntelliJ to review Pull Requests, view actions and work wi
 <!-- Plugin description -->
 **Unofficial plugin – not affiliated with or endorsed by Gitea.**
 
+*UI languages: English and Simplified Chinese (AI-generated translation, corrections welcome).
+界面支持简体中文（由 AI 翻译，欢迎指正）。*
+
 Work with [Gitea](https://about.gitea.com) without leaving the IDE: pull requests and code review like the bundled
 GitHub and GitLab plugins, plus **Gitea Actions** in their own tool window.
 
