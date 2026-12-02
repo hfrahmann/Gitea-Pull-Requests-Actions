@@ -1,7 +1,10 @@
 package de.hendrikfrahmann.giteaplugin.settings
 
+import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.options.BoundConfigurable
 import com.intellij.openapi.ui.DialogPanel
+import com.intellij.openapi.ui.Messages
 import com.intellij.ui.components.JBCheckBox
 import com.intellij.ui.dsl.builder.Cell
 import com.intellij.ui.dsl.builder.Panel
@@ -16,6 +19,33 @@ class GiteaMcpSettingsConfigurable : BoundConfigurable(GiteaBundle.message("sett
     val settings = GiteaSettings.getInstance()
     return panel {
       mcpGroup(settings)
+    }
+  }
+
+  /**
+   * The IDE's MCP server reads the toolsets' `isEnabled()` once (2026.3 caches the tool list and only recomputes it when a
+   * toolset extension is added or removed), so the first switch takes effect after a restart; offered once the Settings
+   * dialog is closed. The write switch needs none: the tools check it on every call.
+   */
+  override fun apply() {
+    val settings = GiteaSettings.getInstance()
+    val toolsBefore = settings.mcpToolsEnabled
+    super.apply()
+    if (settings.mcpToolsEnabled != toolsBefore) {
+      ApplicationManager.getApplication().invokeLater(::offerRestart, ModalityState.nonModal())
+    }
+  }
+
+  private fun offerRestart() {
+    val answer = Messages.showYesNoDialog(
+      GiteaBundle.message("settings.mcp.restart.message"),
+      GiteaBundle.message("settings.mcp.restart.title"),
+      GiteaBundle.message("settings.mcp.restart.now"),
+      GiteaBundle.message("settings.mcp.restart.later"),
+      Messages.getQuestionIcon(),
+    )
+    if (answer == Messages.YES) {
+      ApplicationManager.getApplication().restart()
     }
   }
 
