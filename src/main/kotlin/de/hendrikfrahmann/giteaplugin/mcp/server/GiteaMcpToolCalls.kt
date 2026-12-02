@@ -19,7 +19,7 @@ private val LOG = logger<GiteaMcpToolCalls>()
  * errors as tool errors with a text for the assistant. Everything else is in the services of the `mcp` package.
  */
 internal object GiteaMcpToolCalls {
-  /** Listed for new client sessions only while the first switch is on; calls check both switches again. */
+  /** Read by the MCP server once at IDE start (the MCP settings page offers a restart); calls check both switches again. */
   fun toolsEnabled(): Boolean = GiteaSettings.getInstance().mcpToolsEnabled
 
   @Suppress("TooGenericExceptionCaught") // anything else still becomes a tool error the assistant can read
