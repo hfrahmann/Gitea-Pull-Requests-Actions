@@ -172,7 +172,7 @@ class GiteaApiTest {
   @Test
   fun `pagination follows link header`() = runBlocking {
     mock.enqueue(json("""[{"id":1,"login":"a"},{"id":2,"login":"b"}]""", 200,
-                      "X-Total-Count" to "3", "Link" to "<${mock.url("/gitea/api/v1/users?page=2&limit=2")}>; rel=\"next\",<x>; rel=\"last\""))
+                      "X-Total-Count" to "3", "Link" to """<${mock.url("/gitea/api/v1/users?page=2&limit=2")}>; rel="next",<x>; rel="last""""))
     mock.enqueue(json("""[{"id":3,"login":"c"}]""", 200,
                       "X-Total-Count" to "3", "Link" to "<${mock.url("/gitea/api/v1/users?page=1&limit=2")}>; rel=\"first\""))
     val api = api()

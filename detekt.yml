@@ -43,6 +43,9 @@ style:
     multiLine: 'always'
   MandatoryBracesLoops:
     active: true
+  StringShouldBeRawString:
+    # test data and diffs are written as one-line strings with `\n`; a raw string would spread them over many lines
+    ignoredCharacters: ['\n']
 
 ktlint:
   # layout – the IntelliJ formatter decides

@@ -118,6 +118,6 @@ class GiteaCloneViewModel(private val cs: CoroutineScope, private val accountMan
     }
 
     private val URL_WITH_SCHEME = Regex("^(https?|ssh|git)://\\S+$")
-    private val SCP_LIKE_URL = Regex("^[\\w.-]+@[\\w.-]+:\\S+$")
+    private val SCP_LIKE_URL = Regex("""^[\w.-]+@[\w.-]+:\S+$""")
   }
 }

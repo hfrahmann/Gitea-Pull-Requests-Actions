@@ -128,10 +128,11 @@ class GiteaSecretsTest {
   fun `runners come from every readable level, the most specific level wins`() = runBlocking {
     val runner = { id: Int, name: String, extra: String -> """{"id":$id,"name":"$name",$extra"labels":[{"id":1,"name":"ubuntu-latest","type":"custom"}]}""" }
     // repository, organization (owner is an org), instance (site admin)
-    mock.enqueue(MockResponse.Builder().code(200).body("""{"total_count":1,"runners":[${runner(1, "repo-runner", "\"status\":\"online\",")}]}""").build())
-    mock.enqueue(MockResponse.Builder().code(200).body("""{"total_count":1,"runners":[${runner(2, "org-runner", "\"status\":\"active\",\"busy\":true,")}]}""").build())
+    mock.enqueue(MockResponse.Builder().code(200).body("""{"total_count":1,"runners":[${runner(1, "repo-runner", """"status":"online",""")}]}""").build())
+    mock.enqueue(MockResponse.Builder().code(200).body("""{"total_count":1,"runners":[${
+      runner(2, "org-runner", """"status":"active","busy":true,""")}]}""").build())
     mock.enqueue(MockResponse.Builder().code(200).body("""{"total_count":3,"runners":[${runner(1, "repo-runner", "")},${runner(2, "org-runner", "")},${
-      runner(3, "shared", "\"status\":\"offline\",\"ephemeral\":true,")}]}""").build())
+      runner(3, "shared", """"status":"offline","ephemeral":true,""")}]}""").build())
     val org = GiteaUserDTO(10, "acme", type = "Organization")
     val admin = GiteaUserDTO(3, "intellij-dev", isAdmin = true)
 

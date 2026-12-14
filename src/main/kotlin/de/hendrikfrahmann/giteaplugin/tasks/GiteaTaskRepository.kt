@@ -48,7 +48,7 @@ class GiteaTaskRepository : BaseRepository {
   var repositoryPath: String = ""
     set(value) {
       field = value.trim()
-      idPattern = repositoryPath()?.let { Regex("\\b(" + Regex.escape(it.name) + "-\\d+)\\b") }
+      idPattern = repositoryPath()?.let { Regex("""\b(${Regex.escape(it.name)}-\d+)\b""") }
     }
 
   var assignedToMeOnly: Boolean = false

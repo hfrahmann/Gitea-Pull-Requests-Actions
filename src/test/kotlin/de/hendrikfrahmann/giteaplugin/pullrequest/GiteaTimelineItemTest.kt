@@ -23,7 +23,7 @@ class GiteaTimelineItemTest {
 
   private fun label(id: Long, at: String, labelId: Long, added: Boolean, user: String = "intellij-dev"): GiteaTimelineEventDTO {
     val body = if (added) {
-      "\"body\":\"1\","
+      """"body":"1","""
     }
     else {
       ""

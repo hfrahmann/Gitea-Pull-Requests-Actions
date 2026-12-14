@@ -15,7 +15,7 @@ object GiteaPullRequestCreateDefaults {
   }
 
   /** Gitea's default `WORK_IN_PROGRESS_PREFIXES` (`WIP:`, `[WIP]`) – Gitea marks drafts only by the title. */
-  private val DRAFT_PREFIX = Regex("^\\s*(WIP:|\\[WIP])\\s*", RegexOption.IGNORE_CASE)
+  private val DRAFT_PREFIX = Regex("""^\s*(WIP:|\[WIP])\s*""", RegexOption.IGNORE_CASE)
 
   /** One commit → its subject; else the branch name (like the GitHub/GitLab plugins). [messages]: full commit messages. */
   fun title(messages: List<String>, headBranch: String): String =

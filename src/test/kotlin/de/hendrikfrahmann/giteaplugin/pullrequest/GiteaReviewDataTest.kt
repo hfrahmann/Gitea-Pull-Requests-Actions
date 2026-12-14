@@ -157,7 +157,7 @@ class GiteaReviewDataTest {
     data.submitReview(GiteaReviewEvent.COMMENT, "ok", "head")
     assertEquals(1, posts.size)
     val sent = posts.single()
-    assertTrue(sent.contains("\"event\":\"COMMENT\"") && sent.contains("\"commit_id\":\"abc\"") && sent.contains("\"body\":\"ok\""), sent)
+    assertTrue(sent.contains(""""event":"COMMENT"""") && sent.contains(""""commit_id":"abc"""") && sent.contains(""""body":"ok""""), sent)
     assertTrue(sent.contains("\"new_position\":2") && sent.contains("typo!") && sent.contains("\"old_position\":5"), sent)
     state = data.state.value!!.getOrThrow()
     assertFalse(state.hasPendingReview)

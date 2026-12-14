@@ -82,7 +82,7 @@ data class GiteaWorkflowCommandLine(
           continue
         }
         var value = line.substringAfter('=').trim()
-        if (value.length >= 2 && (value.first() == '"' && value.last() == '"' || value.first() == '\'' && value.last() == '\'')) {
+        if (value.length >= 2 && value.first() == value.last() && value.first() in "\"'") {
           value = value.substring(1, value.length - 1)
         }
         result[name] = value

@@ -196,7 +196,7 @@ class GiteaActionsApproveAction : GiteaActionsTreeAction() {
       return false
     }
     val status = node.run.status
-    return status == GiteaActionStatus.WAITING || status == GiteaActionStatus.QUEUED && node.run.isPullRequestRun
+    return status == GiteaActionStatus.WAITING || (status == GiteaActionStatus.QUEUED && node.run.isPullRequestRun)
   }
 
   override fun perform(e: AnActionEvent, controller: GiteaActionsTreeController, node: GiteaActionsNode) {
