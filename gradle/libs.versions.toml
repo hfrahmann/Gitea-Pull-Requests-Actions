@@ -6,7 +6,7 @@ changelog = "2.5.0"
 junit5 = "5.14.5"
 junit4 = "4.13.2"
 mockwebserver = "5.5.1"
-detekt = "2.0.0-alpha.6"
+detekt = "2.0.0-alpha.7"
 kover = "0.9.11"
 
 [libraries]

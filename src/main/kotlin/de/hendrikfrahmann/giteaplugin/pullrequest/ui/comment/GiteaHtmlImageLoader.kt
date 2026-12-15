@@ -66,13 +66,13 @@ class GiteaHtmlImageLoader(private val connection: GiteaProjectConnection) : Asy
   companion object {
     private const val SIZE_FRAGMENT = "#gitea-size="
     private val IMG_TAG = Regex("<img\\b[^>]*>", RegexOption.IGNORE_CASE)
-    private val WIDTH = Regex("\\swidth\\s*=\\s*\"(\\d+)(?:px)?\"", RegexOption.IGNORE_CASE)
-    private val HEIGHT = Regex("\\sheight\\s*=\\s*\"(\\d+)(?:px)?\"", RegexOption.IGNORE_CASE)
-    private val SRC = Regex("(\\ssrc\\s*=\\s*\")([^\"#]*)(\")", RegexOption.IGNORE_CASE)
+    private val WIDTH = Regex("""\swidth\s*=\s*"(\d+)(?:px)?"""", RegexOption.IGNORE_CASE)
+    private val HEIGHT = Regex("""\sheight\s*=\s*"(\d+)(?:px)?"""", RegexOption.IGNORE_CASE)
+    private val SRC = Regex("""(\ssrc\s*=\s*")([^"#]*)(")""", RegexOption.IGNORE_CASE)
     private val HINT = Regex("${SIZE_FRAGMENT}(\\d*)x(\\d*)$")
     private val SVG_TAG = Regex("<svg\\b[^>]*>", RegexOption.IGNORE_CASE)
-    private val SVG_WIDTH = Regex("\\swidth\\s*=\\s*[\"']([0-9.]+)(?:px)?[\"']", RegexOption.IGNORE_CASE)
-    private val SVG_HEIGHT = Regex("\\sheight\\s*=\\s*[\"']([0-9.]+)(?:px)?[\"']", RegexOption.IGNORE_CASE)
+    private val SVG_WIDTH = Regex("""\swidth\s*=\s*["']([0-9.]+)(?:px)?["']""", RegexOption.IGNORE_CASE)
+    private val SVG_HEIGHT = Regex("""\sheight\s*=\s*["']([0-9.]+)(?:px)?["']""", RegexOption.IGNORE_CASE)
     private const val SVG_HEAD_BYTES = 4096
 
     /** Declared pixel size of an SVG's root element (rounded up), `null` for other images or without both sizes. */

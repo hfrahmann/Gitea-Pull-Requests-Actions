@@ -130,7 +130,7 @@ object GiteaMarkdown {
     var s = CODE.replace(raw) { keep("<code>${escape(it.groupValues[1])}</code>") }
     s = IMAGE.replace(s) { m ->
       val url = safeUrl(m.groupValues[2]) ?: return@replace keep(escape(m.value))
-      keep("<img src=\"${escape(url)}\" alt=\"${escape(m.groupValues[1])}\"/>")
+      keep("""<img src="${escape(url)}" alt="${escape(m.groupValues[1])}"/>""")
     }
     s = LINK.replace(s) { m ->
       val url = safeUrl(m.groupValues[2]) ?: return@replace keep(escape(m.groupValues[1]))
@@ -158,13 +158,13 @@ object GiteaMarkdown {
   private val HEADING = Regex("^(#{1,6})\\s+(.*)$")
   private val RULE = Regex("^([-*_])(\\s*\\1){2,}$")
   private val BULLET = Regex("^\\s{0,3}[-*+]\\s+(.*)$")
-  private val NUMBERED = Regex("^\\s{0,3}\\d{1,9}[.)]\\s+(.*)$")
+  private val NUMBERED = Regex("""^\s{0,3}\d{1,9}[.)]\s+(.*)$""")
   private val CODE = Regex("`([^`]+)`")
-  private val IMAGE = Regex("!\\[([^\\]]*)]\\(([^)\\s]+(?:\\s+\"[^\"]*\")?)\\)")
-  private val LINK = Regex("\\[([^\\]]+)]\\(([^)\\s]+(?:\\s+\"[^\"]*\")?)\\)")
-  private val AUTOLINK = Regex("https?://[^\\s<>\"\\u0000]+[^\\s<>\"\\u0000.,;:!?)]")
-  private val BOLD = Regex("(\\*\\*|__)(?=\\S)(.+?)(?<=\\S)\\1")
-  private val ITALIC = Regex("(^|[^\\w*])([*_])(?=\\S)(.+?)(?<=\\S)\\2(?!\\w)")
+  private val IMAGE = Regex("""!\[([^]]*)]\(([^)\s]+(?:\s+"[^"]*")?)\)""")
+  private val LINK = Regex("""\[([^]]+)]\(([^)\s]+(?:\s+"[^"]*")?)\)""")
+  private val AUTOLINK = Regex("""https?://[^\s<>"\u0000]+[^\s<>"\u0000.,;:!?)]""")
+  private val BOLD = Regex("""(\*\*|__)(?=\S)(.+?)(?<=\S)\1""")
+  private val ITALIC = Regex("""(^|[^\w*])([*_])(?=\S)(.+?)(?<=\S)\2(?!\w)""")
   private val STRIKE = Regex("~~(?=\\S)(.+?)(?<=\\S)~~")
   private val SCHEME = Regex("^([a-zA-Z][a-zA-Z0-9+.-]*):")
   private val PLACEHOLDER = Regex("\u0000(\\d+)\u0000")

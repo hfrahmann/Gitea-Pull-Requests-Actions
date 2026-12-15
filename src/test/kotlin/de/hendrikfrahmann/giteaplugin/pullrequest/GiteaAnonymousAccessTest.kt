@@ -73,7 +73,7 @@ class GiteaAnonymousAccessTest {
     assertFalse(html.contains("javascript:"), html)
     assertTrue(html.contains("&lt;script&gt;"), html)
     assertTrue(html.contains(" click"), html)
-    assertTrue(html.contains("<img src=\"/attachments/x\" alt=\"img\"/>"), html)
+    assertTrue(html.contains("""<img src="/attachments/x" alt="img"/>"""), html)
     assertTrue(html.contains("snake_case_name"), html)
   }
 

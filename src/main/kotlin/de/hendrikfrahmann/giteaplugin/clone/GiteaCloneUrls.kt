@@ -16,7 +16,7 @@ object GiteaCloneUrls {
 
   private const val USER = "\\w[\\w.~+-]*"
   private const val HOST = "\\w[\\w.-]*"
-  private val SSH_URL = Regex("^ssh://(?:$USER@)?(?:$HOST|\\[[0-9A-Fa-f:.]+])(?::\\d+)?/\\S+$")
+  private val SSH_URL = Regex("""^ssh://(?:$USER@)?(?:$HOST|\[[0-9A-Fa-f:.]+])(?::\d+)?/\S+$""")
   private val SCP_LIKE_URL = Regex("^$USER@$HOST:[^\\s-]\\S*$")
   private val NAME = Regex("^[\\w.-]+$")
 }

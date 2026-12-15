@@ -61,6 +61,16 @@ class GiteaWorkflowCommandLineTest {
   @Test
   fun `env files are parsed like dotenv`() {
     assertEquals(mapOf("A" to "1", "B" to "two words", "C" to "x=y", "D" to "'q'"),
-                 GiteaWorkflowCommandLine.parseEnv("# comment\n\nA=1\nexport B=\"two words\"\nC=x=y\nD=\"'q'\"\n=nope\nno-equals"))
+                 GiteaWorkflowCommandLine.parseEnv(
+                   """
+                   # comment
+
+                   A=1
+                   export B="two words"
+                   C=x=y
+                   D="'q'"
+                   =nope
+                   no-equals
+                   """.trimIndent()))
   }
 }

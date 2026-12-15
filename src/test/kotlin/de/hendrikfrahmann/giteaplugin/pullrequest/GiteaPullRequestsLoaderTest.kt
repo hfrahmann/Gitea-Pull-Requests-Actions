@@ -193,7 +193,7 @@ class GiteaPullRequestsLoaderTest {
 
   @Test
   fun `search field text`() {
-    assertEquals("\"avatar\" author:\"intellij-dev\" label:\"bug\" draft:\"Hide drafts\" ",
+    assertEquals(""""avatar" author:"intellij-dev" label:"bug" draft:"Hide drafts" """,
                  GiteaFiltersPanelFactory.shortText(GiteaPullRequestsFiltersValue("avatar", author = UserFilterValue("intellij-dev", null), label = "bug",
                                                                                    draft = DraftFilter.HIDE)))
   }

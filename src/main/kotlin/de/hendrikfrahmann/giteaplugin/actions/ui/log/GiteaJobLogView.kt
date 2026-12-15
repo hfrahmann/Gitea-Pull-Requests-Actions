@@ -318,7 +318,7 @@ class GiteaJobLogView(private val project: Project) : Disposable {
   /** Failed and running steps are open, everything else folded (like Gitea's and GitHub's web UI). */
   private fun expandedByDefault(section: GiteaLogSection, job: GiteaJob): Boolean = when (section.type) {
     GiteaLogSection.Type.STEP -> section.step?.status == GiteaActionStatus.FAILURE || section.step?.status == GiteaActionStatus.RUNNING ||
-                                 section.step == null && job.status.isActive
+                                 (section.step == null && job.status.isActive)
     else -> false
   }
 

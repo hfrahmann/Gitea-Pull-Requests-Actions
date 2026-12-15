@@ -342,7 +342,7 @@ class GiteaPullRequestsMcpService(private val env: GiteaMcpEnvironment) {
     checkNumber(number)
     val newState = state.lowercase()
     if (newState !in listOf("open", "closed")) {
-      throw GiteaMcpException("`state` must be \"open\" or \"closed\", got \"$state\".")
+      throw GiteaMcpException("""`state` must be "open" or "closed", got "$state".""")
     }
     val target = writeTarget(repository)
     val pr = target.api.editPullRequest(target.repository, number, GiteaEditPullRequestRequest(state = newState))

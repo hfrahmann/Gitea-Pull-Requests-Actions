@@ -22,7 +22,7 @@ data class GiteaVersion(
     get() {
       val giteaPart = original?.trim()?.removePrefix("v")?.let { it.substringAfter(FORGEJO_MARKER, it) } ?: return false
       val suffix = giteaPart.dropWhile { it.isDigit() || it == '.' }
-      return suffix.startsWith("-") || suffix.startsWith("+") && suffix.contains("dev", ignoreCase = true)
+      return suffix.startsWith("-") || (suffix.startsWith("+") && suffix.contains("dev", ignoreCase = true))
     }
 
   /** `true` if the server is Forgejo (version string contains `+gitea-`). */
