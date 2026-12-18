@@ -27,7 +27,7 @@ import javax.swing.JComponent
  * The CI row of the PR details in the platform look (`CodeReviewDetailsStatusComponentFactory.createCiComponent`), but
  * a Gitea Actions job picked in "Details" opens in the Actions tool window with its log ([GiteaCiChecksPopup]); external
  * CI keeps its browser link. The link says "Details" without the platform's ellipsis, and "Show Runs" lives in the "more"
- * and context menus (`Gitea.PullRequest.ShowActions`): both keep the line short enough for the narrow tool window.
+ * and context menus (`de.hendrikfrahmann.giteaplugin.PullRequest.ShowActions`): both keep the line short enough for the narrow tool window.
  */
 object GiteaPullRequestCiComponentFactory {
   fun create(cs: CoroutineScope, project: Project, statusVm: GiteaPullRequestStatusViewModel): JComponent {

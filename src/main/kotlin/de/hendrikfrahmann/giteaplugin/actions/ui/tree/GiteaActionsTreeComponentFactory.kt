@@ -44,8 +44,8 @@ object GiteaActionsDataKeys {
 }
 
 object GiteaActionsTreeComponentFactory {
-  const val TOOLBAR_PLACE: String = "Gitea.Actions.Toolbar"
-  const val POPUP_PLACE: String = "Gitea.Actions.Tree.Popup"
+  const val TOOLBAR_PLACE: String = "de.hendrikfrahmann.giteaplugin.Actions.Toolbar"
+  const val POPUP_PLACE: String = "de.hendrikfrahmann.giteaplugin.Actions.Tree.Popup"
 
   /** Toolbar + runs tree of one tab; [cs] lives as long as the tab (EDT dispatcher). */
   fun create(cs: CoroutineScope, project: Project, connection: GiteaProjectConnection, tab: GiteaActionsTab,
@@ -76,7 +76,7 @@ object GiteaActionsTreeComponentFactory {
     init {
       tree.addTreeSelectionListener { showSelectionDetails() }
       installActivation()
-      PopupHandler.installPopupMenu(tree, "Gitea.Actions.Tree.Popup", POPUP_PLACE)
+      PopupHandler.installPopupMenu(tree, "de.hendrikfrahmann.giteaplugin.Actions.Tree.Popup", POPUP_PLACE)
       component.add(OnePixelSplitter(false, "Gitea.Actions.Log.Splitter", TREE_PROPORTION).apply {
         firstComponent = createTreeSide()
         secondComponent = detailsPanel.component
@@ -137,7 +137,7 @@ object GiteaActionsTreeComponentFactory {
 
     /** Toolbar with a permanent bottom line, level with the log panel's header (SimpleToolWindowPanel draws it only when scrolled). */
     private fun createTreeSide(): JComponent {
-      val actions = ActionManager.getInstance().getAction("Gitea.Actions.Toolbar") as ActionGroup
+      val actions = ActionManager.getInstance().getAction("de.hendrikfrahmann.giteaplugin.Actions.Toolbar") as ActionGroup
       val toolbar = ActionManager.getInstance().createActionToolbar(TOOLBAR_PLACE, actions, true).apply { targetComponent = component }
       return JPanel(BorderLayout()).apply {
         add(JPanel(BorderLayout()).apply {

@@ -98,9 +98,9 @@ internal class GiteaPullRequestsToolWindowController(private val project: Projec
   fun manageContent(toolWindow: ToolWindow) {
     toolWindow.component.putClientProperty(ToolWindowContentUi.HIDE_ID_LABEL, "true")
     toolWindow.dontHideOnEmptyContent()
-    toolWindow.setTitleActions(listOf(ActionManager.getInstance().getAction("Gitea.PullRequest.Create")))
+    toolWindow.setTitleActions(listOf(ActionManager.getInstance().getAction("de.hendrikfrahmann.giteaplugin.PullRequest.Create")))
     toolWindow.setAdditionalGearActions(DefaultActionGroup(GiteaSwitchProjectAndAccountAction(),
-                                                           ActionManager.getInstance().getAction("Gitea.Repositories.Show")))
+                                                           ActionManager.getInstance().getAction("de.hendrikfrahmann.giteaplugin.Repositories.Show")))
 
     val vm = GiteaToolWindowProjectViewModel.getInstance(project)
     toolWindow.contentManager.addUiDataProvider { sink ->

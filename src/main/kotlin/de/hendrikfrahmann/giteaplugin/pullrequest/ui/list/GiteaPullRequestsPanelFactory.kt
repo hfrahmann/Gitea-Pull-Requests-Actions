@@ -41,8 +41,8 @@ import javax.swing.JPanel
 
 /** Filters on top, then the lazily paged list; an error panel replaces the list while loading fails. */
 object GiteaPullRequestsPanelFactory {
-  const val LIST_ACTIONS_GROUP: String = "Gitea.PullRequest.List.Actions"
-  const val SHOW_ACTION: String = "Gitea.PullRequest.Show"
+  const val LIST_ACTIONS_GROUP: String = "de.hendrikfrahmann.giteaplugin.PullRequest.List.Actions"
+  const val SHOW_ACTION: String = "de.hendrikfrahmann.giteaplugin.PullRequest.Show"
 
   /** [logIn]: re-login for the connection's account, `null` hides the action. */
   fun create(scope: CoroutineScope, listVm: GiteaPullRequestsListViewModel, logIn: (() -> Unit)?): JComponent {

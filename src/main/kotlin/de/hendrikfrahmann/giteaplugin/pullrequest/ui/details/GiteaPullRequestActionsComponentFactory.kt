@@ -157,5 +157,5 @@ object GiteaPullRequestActionsComponentFactory {
     override fun actionPerformed(e: ActionEvent?) = perform(e)
   }
 
-  private const val SHOW_RUNS_ACTION_ID = "Gitea.PullRequest.ShowActions"
+  private const val SHOW_RUNS_ACTION_ID = "de.hendrikfrahmann.giteaplugin.PullRequest.ShowActions"
 }

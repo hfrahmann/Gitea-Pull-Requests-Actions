@@ -44,7 +44,7 @@ import kotlinx.coroutines.withContext
 private val LOG = logger<GiteaWorkflowRemoteRun>()
 
 /**
- * `Gitea.Workflow.Run.Remote` – "Run Workflow on Gitea…" for the workflow file in the editor, also in the gutter
+ * `de.hendrikfrahmann.giteaplugin.Workflow.Run.Remote` – "Run Workflow on Gitea…" for the workflow file in the editor, also in the gutter
  * menu of jobs (the API dispatches whole workflows only). Offered for active workflow files with `workflow_dispatch`.
  */
 class GiteaRunWorkflowRemotelyAction : DumbAwareAction() {

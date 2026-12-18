@@ -60,10 +60,10 @@ class GiteaPullRequestDiffService(private val project: Project, private val cs: 
   }
 
   companion object {
-    const val SUBMIT_REVIEW_ACTION: String = "Gitea.PullRequest.Review.Submit"
-    const val NEXT_COMMENT_ACTION: String = "Gitea.PullRequest.Diff.Next.Comment"
-    const val PREVIOUS_COMMENT_ACTION: String = "Gitea.PullRequest.Diff.Previous.Comment"
-    const val DISCUSSIONS_OPTIONS_GROUP: String = "Gitea.PullRequest.Diff.Discussions.View.Options"
+    const val SUBMIT_REVIEW_ACTION: String = "de.hendrikfrahmann.giteaplugin.PullRequest.Review.Submit"
+    const val NEXT_COMMENT_ACTION: String = "de.hendrikfrahmann.giteaplugin.PullRequest.Diff.Next.Comment"
+    const val PREVIOUS_COMMENT_ACTION: String = "de.hendrikfrahmann.giteaplugin.PullRequest.Diff.Previous.Comment"
+    const val DISCUSSIONS_OPTIONS_GROUP: String = "de.hendrikfrahmann.giteaplugin.PullRequest.Diff.Discussions.View.Options"
   }
 }
 

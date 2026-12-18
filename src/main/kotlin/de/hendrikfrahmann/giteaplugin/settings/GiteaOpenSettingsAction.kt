@@ -5,7 +5,7 @@ import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.options.ShowSettingsUtil
 import com.intellij.openapi.project.DumbAwareAction
 
-/** `Gitea.Open.Settings`: the Gitea page with the accounts. */
+/** `de.hendrikfrahmann.giteaplugin.Open.Settings`: the Gitea page with the accounts. */
 class GiteaOpenSettingsAction : DumbAwareAction() {
   override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 
@@ -14,7 +14,7 @@ class GiteaOpenSettingsAction : DumbAwareAction() {
   }
 }
 
-/** `Gitea.Open.GeneralSettings`: `Tools | Gitea` (refresh, with the child pages Pull Requests, Actions and MCP). */
+/** `de.hendrikfrahmann.giteaplugin.Open.GeneralSettings`: `Tools | Gitea` (refresh, with the child pages Pull Requests, Actions and MCP). */
 class GiteaOpenGeneralSettingsAction : DumbAwareAction() {
   override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 
@@ -23,7 +23,7 @@ class GiteaOpenGeneralSettingsAction : DumbAwareAction() {
   }
 }
 
-/** `Gitea.Open.ActionsSettings`: `Tools | Gitea | Actions` (runs, artifacts, local workflow runs). */
+/** `de.hendrikfrahmann.giteaplugin.Open.ActionsSettings`: `Tools | Gitea | Actions` (runs, artifacts, local workflow runs). */
 class GiteaOpenActionsSettingsAction : DumbAwareAction() {
   override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 

@@ -75,9 +75,9 @@ private val LOG = logger<GiteaPullRequestTimelineComponentFactory>()
  * inline threads (diff snippet, reply, resolve), events and a new comment field at the bottom.
  */
 object GiteaPullRequestTimelineComponentFactory {
-  const val POPUP_GROUP: String = "Gitea.PullRequest.Timeline.Popup"
-  const val ERROR_POPUP_GROUP: String = "Gitea.PullRequest.Timeline.Error.Popup"
-  const val POPUP_PLACE: String = "Gitea.PullRequest.Timeline.Popup"
+  const val POPUP_GROUP: String = "de.hendrikfrahmann.giteaplugin.PullRequest.Timeline.Popup"
+  const val ERROR_POPUP_GROUP: String = "de.hendrikfrahmann.giteaplugin.PullRequest.Timeline.Error.Popup"
+  const val POPUP_PLACE: String = "de.hendrikfrahmann.giteaplugin.PullRequest.Timeline.Popup"
 
   /** Lines of context above the commented line in a thread's diff snippet (like the platform's timelines). */
   private const val DIFF_CONTEXT_LINES = 3

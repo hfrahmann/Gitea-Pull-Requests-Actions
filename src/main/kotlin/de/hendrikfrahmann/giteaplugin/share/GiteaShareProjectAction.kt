@@ -10,7 +10,7 @@ import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.Project
 import kotlinx.coroutines.CoroutineScope
 
-/** `Gitea.Share` – Git | Gitea | Share Project on Gitea, and VCS | Share Project. */
+/** `de.hendrikfrahmann.giteaplugin.Share` – Git | Gitea | Share Project on Gitea, and VCS | Share Project. */
 class GiteaShareProjectAction : DumbAwareAction() {
   override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 

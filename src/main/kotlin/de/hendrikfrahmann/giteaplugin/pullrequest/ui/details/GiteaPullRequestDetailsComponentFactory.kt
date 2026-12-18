@@ -62,8 +62,8 @@ import javax.swing.ScrollPaneConstants
 
 /** The PR tab: title, metadata, description, commits/branches, changes tree and statuses – like GitLab's details. */
 object GiteaPullRequestDetailsComponentFactory {
-  const val DETAILS_POPUP_GROUP: String = "Gitea.PullRequest.Details.Popup"
-  const val CHANGES_POPUP_GROUP: String = "Gitea.PullRequest.Changes.Popup"
+  const val DETAILS_POPUP_GROUP: String = "de.hendrikfrahmann.giteaplugin.PullRequest.Details.Popup"
+  const val CHANGES_POPUP_GROUP: String = "de.hendrikfrahmann.giteaplugin.PullRequest.Changes.Popup"
 
   fun create(cs: CoroutineScope, vm: GiteaPullRequestDetailsViewModel): JComponent {
     val actionGroup = ActionManager.getInstance().getAction(DETAILS_POPUP_GROUP) as ActionGroup

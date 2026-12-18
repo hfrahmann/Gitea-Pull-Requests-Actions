@@ -5,7 +5,7 @@ import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.project.DumbAwareToggleAction
 import de.hendrikfrahmann.giteaplugin.settings.GiteaSettings
 
-/** `Gitea.PullRequest.Timeline.Show.Events` – system events in timelines on/off (all open timelines follow). */
+/** `de.hendrikfrahmann.giteaplugin.PullRequest.Timeline.Show.Events` – system events in timelines on/off (all open timelines follow). */
 class GiteaTimelineShowEventsAction : DumbAwareToggleAction() {
   override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 
