@@ -76,7 +76,7 @@ class GiteaWorkflowRunLineMarkerContributor : RunLineMarkerContributor() {
   }
 
   companion object {
-    const val REMOTE_ACTION_ID: String = "Gitea.Workflow.Run.Remote"
+    const val REMOTE_ACTION_ID: String = "de.hendrikfrahmann.giteaplugin.Workflow.Run.Remote"
   }
 }
 

@@ -438,7 +438,7 @@ class GiteaActionsDetailsPanel(
     add(JobToggleAction("actions.log.timestamps", AllIcons.Scope.Scratches, logPanel::showTimestamps))
     add(JobToggleAction("actions.log.soft.wraps", AllIcons.Actions.ToggleSoftWrap, logPanel::softWraps))
     // the tab's action: it reads the selected node and the controller from the tab's data context
-    ActionManager.getInstance().getAction("Gitea.Actions.Run.Cancel")?.let(::add)
+    ActionManager.getInstance().getAction("de.hendrikfrahmann.giteaplugin.Actions.Run.Cancel")?.let(::add)
     addSeparator()
     add(object : PageAction("actions.log.download.run", AllIcons.Actions.Download) {
       override fun isEnabled(page: Page) = page !is Page.ArtifactPage

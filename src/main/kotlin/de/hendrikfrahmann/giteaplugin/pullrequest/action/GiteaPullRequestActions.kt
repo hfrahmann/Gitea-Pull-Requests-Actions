@@ -27,7 +27,7 @@ import de.hendrikfrahmann.giteaplugin.util.GiteaBundle
 import java.awt.datatransfer.StringSelection
 import java.net.URI
 
-/** `Gitea.PullRequest.Show.List` – Git | Gitea | View Pull Requests. */
+/** `de.hendrikfrahmann.giteaplugin.PullRequest.Show.List` – Git | Gitea | View Pull Requests. */
 class GiteaShowPullRequestsAction : DumbAwareAction() {
   override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 
@@ -41,7 +41,7 @@ class GiteaShowPullRequestsAction : DumbAwareAction() {
   }
 }
 
-/** `Gitea.Repositories.Show` – Git | Gitea | Show Repositories and the tool window's gear menu: the Repositories tab. */
+/** `de.hendrikfrahmann.giteaplugin.Repositories.Show` – Git | Gitea | Show Repositories and the tool window's gear menu: the Repositories tab. */
 class GiteaShowRepositoriesAction : DumbAwareAction() {
   override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 
@@ -56,7 +56,7 @@ class GiteaShowRepositoriesAction : DumbAwareAction() {
 }
 
 /**
- * `Gitea.PullRequest.Checkout` – fetch and check out the head of the selected PR (list) or the open one (details).
+ * `de.hendrikfrahmann.giteaplugin.PullRequest.Checkout` – fetch and check out the head of the selected PR (list) or the open one (details).
  * Loads the PR first when only the list item is known.
  */
 class GiteaCheckoutPullRequestAction : DumbAwareAction() {
@@ -78,7 +78,7 @@ class GiteaCheckoutPullRequestAction : DumbAwareAction() {
   }
 }
 
-/** `Gitea.PullRequest.Show` – opens the selected PR in a tab (Enter / double-click in the list), and its timeline if the setting says so. */
+/** `de.hendrikfrahmann.giteaplugin.PullRequest.Show` – opens the selected PR in a tab (Enter / double-click in the list), and its timeline if the setting says so. */
 class GiteaShowPullRequestAction : DumbAwareAction() {
   override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 
@@ -120,17 +120,17 @@ abstract class GiteaPullRequestLinkAction : DumbAwareAction() {
   }
 }
 
-/** `Gitea.PullRequest.Open.In.Browser` */
+/** `de.hendrikfrahmann.giteaplugin.PullRequest.Open.In.Browser` */
 class GiteaOpenPullRequestInBrowserAction : GiteaPullRequestLinkAction() {
   override fun handle(uri: URI) = BrowserUtil.browse(uri)
 }
 
-/** `Gitea.PullRequest.Copy.Link` */
+/** `de.hendrikfrahmann.giteaplugin.PullRequest.Copy.Link` */
 class GiteaCopyPullRequestLinkAction : GiteaPullRequestLinkAction() {
   override fun handle(uri: URI) = CopyPasteManager.getInstance().setContents(StringSelection(uri.toString()))
 }
 
-/** `Gitea.PullRequest.List.Refresh` */
+/** `de.hendrikfrahmann.giteaplugin.PullRequest.List.Refresh` */
 class GiteaRefreshPullRequestsAction : GiteaRefreshAction() {
   override fun refresher(context: DataContext): (() -> Unit)? = context.getData(GiteaPullRequestsActionKeys.LIST_VM)?.let { vm -> vm::refresh }
 }
@@ -148,12 +148,12 @@ class GiteaSwitchProjectAndAccountAction : DumbAwareAction(GiteaBundle.messagePo
   }
 }
 
-/** `Gitea.PullRequest.Refresh` – reloads the details of the open PR tab. */
+/** `de.hendrikfrahmann.giteaplugin.PullRequest.Refresh` – reloads the details of the open PR tab. */
 class GiteaRefreshPullRequestAction : GiteaRefreshAction() {
   override fun refresher(context: DataContext): (() -> Unit)? = context.getData(GiteaPullRequestsActionKeys.DETAILS_VM)?.let { vm -> vm::refresh }
 }
 
-/** `Gitea.PullRequest.Changes.Show.Diff` */
+/** `de.hendrikfrahmann.giteaplugin.PullRequest.Changes.Show.Diff` */
 class GiteaShowPullRequestDiffAction : DumbAwareAction() {
   override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 
@@ -167,7 +167,7 @@ class GiteaShowPullRequestDiffAction : DumbAwareAction() {
   }
 }
 
-/** `Gitea.PullRequest.Changes.Open.In.Browser` – the selected file in the diff on Gitea, of the PR or the selected commit. */
+/** `de.hendrikfrahmann.giteaplugin.PullRequest.Changes.Open.In.Browser` – the selected file in the diff on Gitea, of the PR or the selected commit. */
 class GiteaOpenPullRequestFileInBrowserAction : DumbAwareAction() {
   override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 
@@ -183,7 +183,7 @@ class GiteaOpenPullRequestFileInBrowserAction : DumbAwareAction() {
   }
 }
 
-/** `Gitea.PullRequest.Changes.Mark.Viewed` / `.Not.Viewed` – only for the cumulative change list (whole PR). */
+/** `de.hendrikfrahmann.giteaplugin.PullRequest.Changes.Mark.Viewed` / `.Not.Viewed` – only for the cumulative change list (whole PR). */
 abstract class GiteaPullRequestViewedStateAction(private val viewed: Boolean) : DumbAwareAction() {
   override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 
@@ -204,8 +204,8 @@ class GiteaMarkViewedAction : GiteaPullRequestViewedStateAction(true)
 class GiteaMarkNotViewedAction : GiteaPullRequestViewedStateAction(false)
 
 /**
- * Edit reviewers / assignees / labels / milestone of the PR from the details or timeline context menu (`Gitea.PullRequest.Edit.*`);
- * only with write access. The chooser opens where the menu was.
+ * Edit reviewers / assignees / labels / milestone of the PR from the details or timeline context menu
+ * (`de.hendrikfrahmann.giteaplugin.PullRequest.Edit.*`); only with write access. The chooser opens where the menu was.
  */
 abstract class GiteaEditPullRequestMetadataAction : DumbAwareAction() {
   override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
@@ -245,7 +245,7 @@ class GiteaEditMilestoneAction : GiteaEditPullRequestMetadataAction() {
 }
 
 /**
- * `Gitea.PullRequest.Create` – Git | Gitea | Create Pull Request and "+" in the tool window title: the "New Pull Request"
+ * `de.hendrikfrahmann.giteaplugin.PullRequest.Create` – Git | Gitea | Create Pull Request and "+" in the tool window title: the "New Pull Request"
  * tab. Needs a connection with an account (anonymous ones are read-only).
  */
 class GiteaCreatePullRequestAction : DumbAwareAction() {

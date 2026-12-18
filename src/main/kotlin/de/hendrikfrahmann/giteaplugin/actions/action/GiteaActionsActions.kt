@@ -74,7 +74,7 @@ abstract class GiteaActionsTreeAction : DumbAwareAction() {
   abstract fun perform(e: AnActionEvent, controller: GiteaActionsTreeController, node: GiteaActionsNode)
 }
 
-/** `Gitea.Actions.Show` – Git | Gitea | Show Gitea Actions. */
+/** `de.hendrikfrahmann.giteaplugin.Actions.Show` – Git | Gitea | Show Gitea Actions. */
 class GiteaShowActionsAction : DumbAwareAction() {
   override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 
@@ -87,12 +87,12 @@ class GiteaShowActionsAction : DumbAwareAction() {
   }
 }
 
-/** `Gitea.Actions.Refresh` */
+/** `de.hendrikfrahmann.giteaplugin.Actions.Refresh` */
 class GiteaActionsRefreshAction : GiteaRefreshAction() {
   override fun refresher(context: DataContext): (() -> Unit)? = context.getData(GiteaActionsDataKeys.CONTROLLER)?.let { controller -> controller::refresh }
 }
 
-/** `Gitea.Actions.Open.Log` – the log of a job, at the step for a step row. */
+/** `de.hendrikfrahmann.giteaplugin.Actions.Open.Log` – the log of a job, at the step for a step row. */
 class GiteaActionsOpenLogAction : GiteaActionsTreeAction() {
   override fun isEnabled(controller: GiteaActionsTreeController, node: GiteaActionsNode): Boolean =
     node is GiteaActionsNode.Job || node is GiteaActionsNode.Step
@@ -106,7 +106,7 @@ class GiteaActionsOpenLogAction : GiteaActionsTreeAction() {
   }
 }
 
-/** `Gitea.Actions.Open.PullRequest` – the PR of a `pull_request` run in the PR tool window. */
+/** `de.hendrikfrahmann.giteaplugin.Actions.Open.PullRequest` – the PR of a `pull_request` run in the PR tool window. */
 class GiteaActionsOpenPullRequestAction : GiteaActionsTreeAction() {
   override fun isEnabled(controller: GiteaActionsTreeController, node: GiteaActionsNode): Boolean = number(node) != null
 
@@ -119,7 +119,7 @@ class GiteaActionsOpenPullRequestAction : GiteaActionsTreeAction() {
     (node as? GiteaActionsNode.PullRequest)?.number ?: node.run?.pullRequestNumber
 }
 
-/** `Gitea.Actions.Run.Rerun` – a new attempt of all jobs. */
+/** `de.hendrikfrahmann.giteaplugin.Actions.Run.Rerun` – a new attempt of all jobs. */
 class GiteaActionsRerunAction : GiteaActionsTreeAction() {
   override fun isEnabled(controller: GiteaActionsTreeController, node: GiteaActionsNode): Boolean =
     controller.canWrite && node is GiteaActionsNode.Run && node.run.status.isFinished
@@ -133,7 +133,7 @@ class GiteaActionsRerunAction : GiteaActionsTreeAction() {
   }
 }
 
-/** `Gitea.Actions.Run.Rerun.Failed` – only the failed jobs (verified 201). */
+/** `de.hendrikfrahmann.giteaplugin.Actions.Run.Rerun.Failed` – only the failed jobs (verified 201). */
 class GiteaActionsRerunFailedAction : GiteaActionsTreeAction() {
   override fun isEnabled(controller: GiteaActionsTreeController, node: GiteaActionsNode): Boolean =
     controller.canWrite && node is GiteaActionsNode.Run && (node.run.status == GiteaActionStatus.FAILURE || node.run.status == GiteaActionStatus.CANCELLED)
@@ -147,7 +147,7 @@ class GiteaActionsRerunFailedAction : GiteaActionsTreeAction() {
   }
 }
 
-/** `Gitea.Actions.Job.Rerun` – one job; only jobs of the latest attempt have ids the API accepts. */
+/** `de.hendrikfrahmann.giteaplugin.Actions.Job.Rerun` – one job; only jobs of the latest attempt have ids the API accepts. */
 class GiteaActionsRerunJobAction : GiteaActionsTreeAction() {
   override fun isEnabled(controller: GiteaActionsTreeController, node: GiteaActionsNode): Boolean =
     controller.canWrite && node is GiteaActionsNode.Job && node.latestAttempt && node.job.status.isFinished && !node.run.status.isActive
@@ -161,7 +161,7 @@ class GiteaActionsRerunJobAction : GiteaActionsTreeAction() {
   }
 }
 
-/** `Gitea.Actions.Run.Cancel` – on a run, or on a job/step of it (also in the log toolbar). */
+/** `de.hendrikfrahmann.giteaplugin.Actions.Run.Cancel` – on a run, or on a job/step of it (also in the log toolbar). */
 class GiteaActionsCancelAction : GiteaActionsTreeAction() {
   override fun isEnabled(controller: GiteaActionsTreeController, node: GiteaActionsNode): Boolean =
     controller.canWrite && (node.run?.status?.isActive == true || (node as? GiteaActionsNode.Job)?.job?.status?.isActive == true ||
@@ -173,7 +173,7 @@ class GiteaActionsCancelAction : GiteaActionsTreeAction() {
   }
 }
 
-/** `Gitea.Actions.Run.ForceCancel` – for runs whose runner is gone; asks first. */
+/** `de.hendrikfrahmann.giteaplugin.Actions.Run.ForceCancel` – for runs whose runner is gone; asks first. */
 class GiteaActionsForceCancelAction : GiteaActionsTreeAction() {
   override fun isEnabled(controller: GiteaActionsTreeController, node: GiteaActionsNode): Boolean =
     controller.canWrite && node is GiteaActionsNode.Run && node.run.status.isActive
@@ -189,7 +189,7 @@ class GiteaActionsForceCancelAction : GiteaActionsTreeAction() {
   }
 }
 
-/** `Gitea.Actions.Run.Approve` – lets a waiting run of a fork PR start. */
+/** `de.hendrikfrahmann.giteaplugin.Actions.Run.Approve` – lets a waiting run of a fork PR start. */
 class GiteaActionsApproveAction : GiteaActionsTreeAction() {
   override fun isEnabled(controller: GiteaActionsTreeController, node: GiteaActionsNode): Boolean {
     if (!controller.canWrite || node !is GiteaActionsNode.Run) {
@@ -205,7 +205,7 @@ class GiteaActionsApproveAction : GiteaActionsTreeAction() {
   }
 }
 
-/** `Gitea.Actions.Run.Delete` – asks first. */
+/** `de.hendrikfrahmann.giteaplugin.Actions.Run.Delete` – asks first. */
 class GiteaActionsDeleteRunAction : GiteaActionsTreeAction() {
   override fun isEnabled(controller: GiteaActionsTreeController, node: GiteaActionsNode): Boolean =
     controller.canWrite && node is GiteaActionsNode.Run && node.run.status.isFinished
@@ -222,7 +222,7 @@ class GiteaActionsDeleteRunAction : GiteaActionsTreeAction() {
 }
 
 /**
- * `Gitea.Actions.Workflow.Dispatch` – "Run Workflow…" for a workflow (or the workflow of a run): reads the
+ * `de.hendrikfrahmann.giteaplugin.Actions.Workflow.Dispatch` – "Run Workflow…" for a workflow (or the workflow of a run): reads the
  * `workflow_dispatch` inputs from the workflow file on the default branch and asks for ref and inputs.
  */
 class GiteaActionsDispatchAction : GiteaActionsTreeAction() {
@@ -285,7 +285,7 @@ class GiteaActionsDispatchAction : GiteaActionsTreeAction() {
 }
 
 /**
- * `Gitea.Actions.Open.Workflow.File` – the workflow file of a workflow or run row. A workflow, or a run of the current
+ * `de.hendrikfrahmann.giteaplugin.Actions.Open.Workflow.File` – the workflow file of a workflow or run row. A workflow, or a run of the current
  * branch (or its PR), opens the local file in a normal editor; a run of another branch opens the file at the run's
  * commit read-only (also when the file is missing locally).
  */
@@ -353,7 +353,7 @@ class GiteaActionsOpenWorkflowFileAction : GiteaActionsTreeAction() {
   }
 }
 
-/** `Gitea.Actions.Artifact.Download` */
+/** `de.hendrikfrahmann.giteaplugin.Actions.Artifact.Download` */
 class GiteaActionsDownloadArtifactAction : GiteaActionsTreeAction() {
   override fun isEnabled(controller: GiteaActionsTreeController, node: GiteaActionsNode): Boolean =
     node is GiteaActionsNode.Artifact && !node.artifact.expired
@@ -364,7 +364,7 @@ class GiteaActionsDownloadArtifactAction : GiteaActionsTreeAction() {
   }
 }
 
-/** `Gitea.Actions.Run.Download.Logs` – all job logs of a run as one zip. */
+/** `de.hendrikfrahmann.giteaplugin.Actions.Run.Download.Logs` – all job logs of a run as one zip. */
 class GiteaActionsDownloadLogsAction : GiteaActionsTreeAction() {
   override fun isEnabled(controller: GiteaActionsTreeController, node: GiteaActionsNode): Boolean =
     node.run != null && node !is GiteaActionsNode.Artifact && node !is GiteaActionsNode.Artifacts
@@ -387,7 +387,7 @@ private fun webLink(controller: GiteaActionsTreeController, node: GiteaActionsNo
   }
 }
 
-/** `Gitea.Actions.Open.In.Browser` */
+/** `de.hendrikfrahmann.giteaplugin.Actions.Open.In.Browser` */
 class GiteaActionsOpenInBrowserAction : GiteaActionsTreeAction() {
   override fun isEnabled(controller: GiteaActionsTreeController, node: GiteaActionsNode): Boolean = webLink(controller, node) != null
 
@@ -396,7 +396,7 @@ class GiteaActionsOpenInBrowserAction : GiteaActionsTreeAction() {
   }
 }
 
-/** `Gitea.Actions.Copy.Link` */
+/** `de.hendrikfrahmann.giteaplugin.Actions.Copy.Link` */
 class GiteaActionsCopyLinkAction : GiteaActionsTreeAction() {
   override fun isEnabled(controller: GiteaActionsTreeController, node: GiteaActionsNode): Boolean = webLink(controller, node) != null
 
@@ -405,7 +405,7 @@ class GiteaActionsCopyLinkAction : GiteaActionsTreeAction() {
   }
 }
 
-/** `Gitea.PullRequest.ShowActions` – "Show Runs in Gitea Actions" for the selected or open PR. */
+/** `de.hendrikfrahmann.giteaplugin.PullRequest.ShowActions` – "Show Runs in Gitea Actions" for the selected or open PR. */
 class GiteaPullRequestShowActionsAction : DumbAwareAction() {
   override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 
@@ -423,7 +423,7 @@ class GiteaPullRequestShowActionsAction : DumbAwareAction() {
     e.getData(GiteaPullRequestsActionKeys.DETAILS_VM)?.dataProvider?.number ?: e.getData(GiteaPullRequestsActionKeys.SELECTED)?.number
 }
 
-/** `Gitea.Actions.Secrets` – "Secrets & Variables…" in the Current Branch and Workflows toolbars; any logged-in user. */
+/** `de.hendrikfrahmann.giteaplugin.Actions.Secrets` – "Secrets & Variables…" in the Current Branch and Workflows toolbars; any logged-in user. */
 class GiteaActionsSecretsAction : DumbAwareAction() {
   override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 

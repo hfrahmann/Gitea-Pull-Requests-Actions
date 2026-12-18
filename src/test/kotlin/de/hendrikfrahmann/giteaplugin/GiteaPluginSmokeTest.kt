@@ -18,6 +18,7 @@ import de.hendrikfrahmann.giteaplugin.ui.action.GiteaPullRequestAnnotationGutter
 import de.hendrikfrahmann.giteaplugin.util.GiteaBundle
 import de.hendrikfrahmann.giteaplugin.util.GiteaIcons
 import java.awt.GraphicsEnvironment
+import java.io.File
 
 class GiteaPluginSmokeTest : BasePlatformTestCase() {
   fun `test plugin and Git4Idea are present`() {
@@ -47,8 +48,8 @@ class GiteaPluginSmokeTest : BasePlatformTestCase() {
 
   fun `test hosting actions are registered`() {
     val actionManager = ActionManager.getInstance()
-    for ((groupId, actionId) in listOf("Git.Hosting.Open.In.Browser.Group" to "Gitea.Open.In.Browser",
-                                       "Git.Hosting.Copy.Link.Group" to "Gitea.Copy.Link")) {
+    for ((groupId, actionId) in listOf("Git.Hosting.Open.In.Browser.Group" to "de.hendrikfrahmann.giteaplugin.Open.In.Browser",
+                                       "Git.Hosting.Copy.Link.Group" to "de.hendrikfrahmann.giteaplugin.Copy.Link")) {
       val group = actionManager.getAction(groupId) as DefaultActionGroup
       assertTrue("$actionId not in $groupId", group.childActionsOrStubs.any { actionManager.getId(it) == actionId })
     }
@@ -59,8 +60,9 @@ class GiteaPluginSmokeTest : BasePlatformTestCase() {
 
   fun `test pull request tool window and actions are registered`() {
     val actionManager = ActionManager.getInstance()
-    for (id in listOf("Gitea.PullRequest.Show.List", "Gitea.PullRequest.Show", "Gitea.PullRequest.Open.In.Browser",
-                      "Gitea.PullRequest.Copy.Link", "Gitea.PullRequest.List.Refresh", "Gitea.PullRequest.List.Actions")) {
+    for (name in listOf("PullRequest.Show.List", "PullRequest.Show", "PullRequest.Open.In.Browser",
+                      "PullRequest.Copy.Link", "PullRequest.List.Refresh", "PullRequest.List.Actions")) {
+      val id = "$ACTION_ID_PREFIX$name"
       assertNotNull(id, actionManager.getAction(id))
     }
     assertTrue(ToolWindowEP.EP_NAME.extensionList.any { it.id == GiteaToolWindowFactory.ID })
@@ -68,12 +70,13 @@ class GiteaPluginSmokeTest : BasePlatformTestCase() {
 
   fun `test actions tool window, status bar widget and actions are registered`() {
     val actionManager = ActionManager.getInstance()
-    val ids = listOf("Gitea.Actions.Show", "Gitea.Actions.Refresh", "Gitea.Actions.Open.Log", "Gitea.Actions.Open.PullRequest",
-                     "Gitea.Actions.Run.Rerun", "Gitea.Actions.Run.Rerun.Failed", "Gitea.Actions.Job.Rerun", "Gitea.Actions.Run.Cancel",
-                     "Gitea.Actions.Run.ForceCancel", "Gitea.Actions.Run.Approve", "Gitea.Actions.Run.Delete", "Gitea.Actions.Workflow.Dispatch",
-                     "Gitea.Actions.Artifact.Download", "Gitea.Actions.Run.Download.Logs", "Gitea.Actions.Open.In.Browser",
-                     "Gitea.Actions.Copy.Link", "Gitea.Actions.Secrets", "Gitea.Actions.Toolbar", "Gitea.Actions.Tree.Popup", "Gitea.PullRequest.ShowActions")
-    for (id in ids) {
+    val names = listOf("Actions.Show", "Actions.Refresh", "Actions.Open.Log", "Actions.Open.PullRequest",
+                       "Actions.Run.Rerun", "Actions.Run.Rerun.Failed", "Actions.Job.Rerun", "Actions.Run.Cancel",
+                       "Actions.Run.ForceCancel", "Actions.Run.Approve", "Actions.Run.Delete", "Actions.Workflow.Dispatch",
+                       "Actions.Artifact.Download", "Actions.Run.Download.Logs", "Actions.Open.In.Browser",
+                       "Actions.Copy.Link", "Actions.Secrets", "Actions.Toolbar", "Actions.Tree.Popup", "PullRequest.ShowActions")
+    for (name in names) {
+      val id = "$ACTION_ID_PREFIX$name"
       val action = actionManager.getAction(id)
       assertNotNull(id, action)
       if (action !is ActionGroup) {
@@ -82,5 +85,17 @@ class GiteaPluginSmokeTest : BasePlatformTestCase() {
     }
     assertTrue(ToolWindowEP.EP_NAME.extensionList.any { it.id == GiteaActionsToolWindowFactory.ID })
     assertTrue(StatusBarWidgetFactory.EP_NAME.extensionList.any { it.id == GiteaActionsStatusBarWidgetFactory.ID })
+  }
+
+  /** Action ids are global in the IDE: a generic one like `Gitea.Clone` fails as soon as another Gitea plugin uses it too. */
+  fun `test action ids start with the plugin id`() {
+    val xml = File("src/main/resources/META-INF/plugin.xml").readText()
+    val ids = Regex("""<(?:action|group)\s[^>]*\bid="([^"]+)"""").findAll(xml).map { it.groupValues[1] }.toList()
+    assertFalse(ids.isEmpty())
+    assertEquals(emptyList<String>(), ids.filterNot { it.startsWith(ACTION_ID_PREFIX) })
+  }
+
+  private companion object {
+    const val ACTION_ID_PREFIX = "de.hendrikfrahmann.giteaplugin."
   }
 }

@@ -40,7 +40,7 @@ class GiteaCloneDialogExtension : VcsCloneDialogExtension {
   }
 }
 
-/** `Gitea.Clone`: "Get from VCS" with the Gitea page selected. */
+/** `de.hendrikfrahmann.giteaplugin.Clone`: "Get from VCS" with the Gitea page selected. */
 class GiteaCloneAction : VcsCloneWithExtensionAction() {
   override fun getExtension(): Class<out VcsCloneDialogExtension> = GiteaCloneDialogExtension::class.java
 }

@@ -47,7 +47,7 @@ import javax.swing.JPanel
 import javax.swing.event.DocumentEvent
 
 /**
- * `Gitea.PullRequest.Review.Submit` in the review diff toolbar: submits the pending review (or a review with just a body)
+ * `de.hendrikfrahmann.giteaplugin.PullRequest.Review.Submit` in the review diff toolbar: submits the pending review (or a review with just a body)
  * as Approve / Request changes / Comment, or discards the pending review. Gitea refuses approving or requesting changes
  * on one's own PR.
  */
@@ -59,8 +59,8 @@ class GiteaSubmitReviewAction : DumbAwareAction() {
     e.presentation.isEnabledAndVisible = vm != null && !vm.connection.isAnonymous
     val pending = pendingCommentCount(vm?.reviewData?.state?.value?.getOrNull())
     e.presentation.text = when {
-      pending > 0 -> GiteaBundle.message("action.Gitea.PullRequest.Review.Submit.pending.text", pending)
-      else -> GiteaBundle.message("action.Gitea.PullRequest.Review.Submit.text")
+      pending > 0 -> GiteaBundle.message("action.de.hendrikfrahmann.giteaplugin.PullRequest.Review.Submit.pending.text", pending)
+      else -> GiteaBundle.message("action.de.hendrikfrahmann.giteaplugin.PullRequest.Review.Submit.text")
     }
   }
 

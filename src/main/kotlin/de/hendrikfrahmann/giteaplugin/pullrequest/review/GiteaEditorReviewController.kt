@@ -99,7 +99,7 @@ class GiteaEditorReviewController : EditorFactoryListener {
   }
 }
 
-/** `Gitea.PullRequest.Review.Mode.Toggle` – review threads in regular editors on/off. */
+/** `de.hendrikfrahmann.giteaplugin.PullRequest.Review.Mode.Toggle` – review threads in regular editors on/off. */
 class GiteaToggleEditorReviewModeAction : DumbAwareToggleAction() {
   override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
   override fun isSelected(e: AnActionEvent): Boolean = GiteaSettings.getInstance().reviewModeInEditors

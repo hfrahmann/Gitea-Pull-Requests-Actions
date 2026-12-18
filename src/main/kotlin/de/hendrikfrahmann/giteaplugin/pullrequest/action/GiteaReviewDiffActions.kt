@@ -9,14 +9,14 @@ import com.intellij.openapi.actionSystem.DataContext
 import com.intellij.openapi.project.DumbAwareAction
 import de.hendrikfrahmann.giteaplugin.pullrequest.ui.diff.GiteaPullRequestDiffViewModel
 
-/** `Gitea.PullRequest.Diff.Discussions.View.Options` in the diff settings: all / unresolved only / hidden. */
+/** `de.hendrikfrahmann.giteaplugin.PullRequest.Diff.Discussions.View.Options` in the diff settings: all / unresolved only / hidden. */
 class GiteaDiffDiscussionsToggleAction : CodeReviewDiscussionsToggleAction() {
   override fun findViewModel(ctx: DataContext): CodeReviewDiscussionsViewModel? =
     ctx.getData(DiffDataKeys.DIFF_CONTEXT)?.getUserData(GiteaPullRequestDiffViewModel.KEY)
 }
 
 /**
- * `Gitea.PullRequest.Diff.Next.Comment` / `.Previous.Comment`: jumps through the visible threads of all files in the
+ * `de.hendrikfrahmann.giteaplugin.PullRequest.Diff.Next.Comment` / `.Previous.Comment`: jumps through the visible threads of all files in the
  * review diff (own implementation – the platform's comment navigation needs an internal view model).
  */
 abstract class GiteaDiffCommentNavigationAction(private val next: Boolean) : DumbAwareAction() {

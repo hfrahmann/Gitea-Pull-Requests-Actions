@@ -24,9 +24,9 @@ class GiteaSettingsConfigurableTest : BasePlatformTestCase() {
     val children = Configurable.APPLICATION_CONFIGURABLE.extensionList.filter { it.parentId == general.id }
     assertEquals(listOf("settings.pull.requests.display.name", "settings.actions.display.name", "settings.mcp.display.name"),
                  children.sortedByDescending { it.groupWeight }.map { it.key })
-    assertNotNull(ActionManager.getInstance().getAction("Gitea.Open.Settings"))
-    assertNotNull(ActionManager.getInstance().getAction("Gitea.Open.GeneralSettings"))
-    assertNotNull(ActionManager.getInstance().getAction("Gitea.Open.ActionsSettings"))
+    assertNotNull(ActionManager.getInstance().getAction("de.hendrikfrahmann.giteaplugin.Open.Settings"))
+    assertNotNull(ActionManager.getInstance().getAction("de.hendrikfrahmann.giteaplugin.Open.GeneralSettings"))
+    assertNotNull(ActionManager.getInstance().getAction("de.hendrikfrahmann.giteaplugin.Open.ActionsSettings"))
   }
 
   fun `test pages can be built and disposed`(): Unit = forbidSlowOperations {

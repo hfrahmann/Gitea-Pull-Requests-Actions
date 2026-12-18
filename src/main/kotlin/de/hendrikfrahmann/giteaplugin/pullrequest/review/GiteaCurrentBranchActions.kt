@@ -49,7 +49,7 @@ class GiteaCurrentBranchPresenter : GitCurrentBranchPresenter {
   }
 }
 
-/** Group `Gitea.PullRequest.Branch.Popup.Actions` in the branch popup – only while the current branch has a Gitea PR. */
+/** Group `de.hendrikfrahmann.giteaplugin.PullRequest.Branch.Popup.Actions` in the branch popup – only while the current branch has a Gitea PR. */
 class GiteaCurrentBranchActionGroup : DefaultActionGroup() {
   override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 
@@ -58,7 +58,7 @@ class GiteaCurrentBranchActionGroup : DefaultActionGroup() {
   }
 }
 
-/** `Gitea.PullRequest.Branch.Show` – the current branch's PR in the tool window. */
+/** `de.hendrikfrahmann.giteaplugin.PullRequest.Branch.Show` – the current branch's PR in the tool window. */
 class GiteaShowCurrentBranchPullRequestAction : DumbAwareAction() {
   override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 
@@ -71,7 +71,7 @@ class GiteaShowCurrentBranchPullRequestAction : DumbAwareAction() {
   }
 }
 
-/** `Gitea.PullRequest.Branch.Update` – fetch the PR head and merge it into the current branch; only when behind. */
+/** `de.hendrikfrahmann.giteaplugin.PullRequest.Branch.Update` – fetch the PR head and merge it into the current branch; only when behind. */
 class GiteaUpdateCurrentBranchAction : DumbAwareAction() {
   override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 
