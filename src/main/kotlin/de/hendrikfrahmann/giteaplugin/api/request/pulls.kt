@@ -92,10 +92,22 @@ suspend fun GiteaApi.loadPullRequestIssuesPage(repository: GiteaRepositoryPath, 
  * There is no per-repository variant and no way to ask for another user's review requests.
  */
 suspend fun GiteaApi.searchReviewRequestedPullRequestsPage(owner: String, query: GiteaPullRequestIssueQuery, page: Int, limit: Int)
+  : GiteaResponse<List<GiteaIssueDTO>> = searchOwnPullRequestsPage("review_requested", owner, query, page, limit)
+
+/**
+ * `GET /repos/issues/search?type=pulls&reviewed=true&owner=…` – like [searchReviewRequestedPullRequestsPage], but other
+ * users' PRs that the authenticated user reviewed; for Gitea a plain comment on the PR counts, too, as in its web UI.
+ * Without a login Gitea ignores the parameter and returns every PR.
+ */
+suspend fun GiteaApi.searchReviewedPullRequestsPage(owner: String, query: GiteaPullRequestIssueQuery, page: Int, limit: Int)
+  : GiteaResponse<List<GiteaIssueDTO>> = searchOwnPullRequestsPage("reviewed", owner, query, page, limit)
+
+/** [relation] is the search's boolean parameter for how the PRs relate to the authenticated user. */
+private suspend fun GiteaApi.searchOwnPullRequestsPage(relation: String, owner: String, query: GiteaPullRequestIssueQuery, page: Int, limit: Int)
   : GiteaResponse<List<GiteaIssueDTO>> =
   getJsonList(server.apiUri("repos", "issues", "search").withQuery {
     "type" eq "pulls"
-    "review_requested" eq true
+    relation eq true
     "owner" eq owner
     "state" eq query.state
     "q" eq query.text

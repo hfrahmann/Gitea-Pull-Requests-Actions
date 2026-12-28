@@ -15,6 +15,7 @@ import com.intellij.util.ui.ColorIcon
 import de.hendrikfrahmann.giteaplugin.api.dto.GiteaUserDTO
 import de.hendrikfrahmann.giteaplugin.pullrequest.data.GiteaPullRequestState
 import de.hendrikfrahmann.giteaplugin.pullrequest.ui.filters.GiteaPullRequestsFiltersValue.DraftFilter
+import de.hendrikfrahmann.giteaplugin.pullrequest.ui.filters.GiteaPullRequestsFiltersValue.ReviewFilter
 import de.hendrikfrahmann.giteaplugin.pullrequest.ui.filters.GiteaPullRequestsFiltersValue.UserFilterValue
 import de.hendrikfrahmann.giteaplugin.util.GiteaBundle
 import kotlinx.coroutines.CoroutineScope
@@ -25,14 +26,14 @@ import java.awt.event.ActionEvent
 import javax.swing.AbstractAction
 import javax.swing.JComponent
 
-/** Search field with quick filters and the State / Author / Assignee / Reviewer / Label / Milestone / Draft drop-downs. */
+/** Search field with quick filters and the State / Author / Assignee / Reviewer / Review / Label / Milestone / Draft drop-downs. */
 class GiteaFiltersPanelFactory(vm: GiteaPullRequestsFiltersViewModel)
   : ReviewListSearchPanelFactory<GiteaPullRequestsFiltersValue, GiteaPullRequestsQuickFilter, GiteaPullRequestsFiltersViewModel>(vm) {
 
   /** Text shown in the search field for the current filters, e.g. `state:"Open" author:"intellij-dev"`. */
   override fun getShortText(searchValue: GiteaPullRequestsFiltersValue): @Nls String = shortText(searchValue)
 
-  override fun createFilters(viewScope: CoroutineScope): List<JComponent> = listOf(
+  override fun createFilters(viewScope: CoroutineScope): List<JComponent> = listOfNotNull(
     fixedValuesFilter(viewScope, vm.stateFilterState, GiteaBundle.message("pull.request.list.filter.state"),
                       listOf(GiteaPullRequestState.OPEN, GiteaPullRequestState.MERGED, GiteaPullRequestState.CLOSED), ::stateText),
     userFilter(viewScope, vm.authorFilterState, GiteaBundle.message("pull.request.list.filter.author"), vm.users),
@@ -50,6 +51,10 @@ class GiteaFiltersPanelFactory(vm: GiteaPullRequestsFiltersViewModel)
     userFilter(viewScope, vm.assigneeFilterState, GiteaBundle.message("pull.request.list.filter.assignee"), vm.users),
     // Gitea can only search review requests of the current user, others are filtered on the loaded PRs
     userFilter(viewScope, vm.reviewerFilterState, GiteaBundle.message("pull.request.list.filter.reviewer"), vm.users),
+    // Gitea only knows the reviews of the logged-in user here
+    vm.currentUser?.let {
+      fixedValuesFilter(viewScope, vm.reviewFilterState, GiteaBundle.message("pull.request.list.filter.review"), ReviewFilter.entries, ::reviewText)
+    },
     DropDownComponentFactory(vm.milestoneFilterState).create(
       viewScope,
       filterName = GiteaBundle.message("pull.request.list.filter.milestone"),
@@ -68,6 +73,7 @@ class GiteaFiltersPanelFactory(vm: GiteaPullRequestsFiltersViewModel)
     is GiteaPullRequestsQuickFilter.CreatedByMe -> GiteaBundle.message("pull.request.list.filter.quick.created.by.me")
     is GiteaPullRequestsQuickFilter.AssignedToMe -> GiteaBundle.message("pull.request.list.filter.quick.assigned.to.me")
     is GiteaPullRequestsQuickFilter.ReviewRequested -> GiteaBundle.message("pull.request.list.filter.quick.review.requested")
+    is GiteaPullRequestsQuickFilter.ReviewedByMe -> GiteaBundle.message("pull.request.list.filter.quick.reviewed.by.me")
     is GiteaPullRequestsQuickFilter.Closed -> GiteaBundle.message("pull.request.list.filter.quick.closed")
   }
 
@@ -117,6 +123,10 @@ class GiteaFiltersPanelFactory(vm: GiteaPullRequestsFiltersViewModel)
       DraftFilter.ONLY -> GiteaBundle.message("pull.request.list.filter.draft.only")
     }
 
+    fun reviewText(review: ReviewFilter): @Nls String = when (review) {
+      ReviewFilter.REVIEWED_BY_ME -> GiteaBundle.message("pull.request.list.filter.review.by.me")
+    }
+
     @Suppress("HardCodedStringLiteral")
     fun shortText(value: GiteaPullRequestsFiltersValue): @Nls String = buildString {
       with(value) {
@@ -134,6 +144,9 @@ class GiteaFiltersPanelFactory(vm: GiteaPullRequestsFiltersViewModel)
         }
         if (reviewer != null) {
           append("reviewer:\"${reviewer.login}\" ")
+        }
+        if (review != null) {
+          append("review:\"${reviewText(review)}\" ")
         }
         if (label != null) {
           append("label:\"$label\" ")
