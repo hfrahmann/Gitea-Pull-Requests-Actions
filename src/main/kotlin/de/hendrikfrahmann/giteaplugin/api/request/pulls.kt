@@ -134,6 +134,9 @@ suspend fun GiteaApi.createPullRequest(repository: GiteaRepositoryPath, request:
  *
  * `GET /pulls/{base}/{owner:head}` alone isn't enough: verified on 28.1 it answers with *a* PR for the branches, also
  * a closed one while another is open. So when it doesn't find an open one, the open PRs into the base are searched.
+ *
+ * Since 29.0 the head of a fork the user can't see has no repository (see [hasHiddenHead]). The direct lookup still finds
+ * such a PR; the search can't, as nothing tells its fork from another hidden one with the same branch name.
  */
 suspend fun GiteaApi.findOpenPullRequest(repository: GiteaRepositoryPath, baseBranch: String, headRepository: GiteaRepositoryPath,
                                          headBranch: String): GiteaPullRequestDTO? {
@@ -142,7 +145,9 @@ suspend fun GiteaApi.findOpenPullRequest(repository: GiteaRepositoryPath, baseBr
   val direct = nullOnHttpStatus {
     getJson<GiteaPullRequestDTO>(server.repoApiUri(repository, "pulls", baseBranch, "${headRepository.owner}:$headBranch"))
   } ?: return null
-  if (direct.matches()) {
+  // Gitea looks for `owner:branch` in the owner's repository with the name of the base repository
+  val isHiddenHead = headRepository.name.equals(repository.name, ignoreCase = true) && direct.hasHiddenHead(headBranch)
+  if (direct.matches() || (direct.state == "open" && isHiddenHead)) {
     return direct
   }
   return GiteaPagination.pagesFlow { page, limit ->
@@ -174,6 +179,9 @@ suspend fun GiteaApi.findOpenPullRequestByHead(repository: GiteaRepositoryPath, 
 
 private fun GiteaPullRequestDTO.hasHead(headRepository: GiteaRepositoryPath, headBranch: String?): Boolean =
   head?.ref == headBranch && head?.repo?.fullName.equals(headRepository.toString(), ignoreCase = true)
+
+/** Verified on 29.0: `repo` is `null` and `ref` is `refs/pull/N/head`, only `label` still names the branch. */
+private fun GiteaPullRequestDTO.hasHiddenHead(headBranch: String): Boolean = head?.repo == null && head?.label == headBranch
 
 /** `GET /repos/{o}/{r}/pulls/{index}/commits` – all pages, newest first (as Gitea sends them), without files. */
 suspend fun GiteaApi.loadPullRequestCommits(repository: GiteaRepositoryPath, number: Long): List<GiteaCommitDTO> =
