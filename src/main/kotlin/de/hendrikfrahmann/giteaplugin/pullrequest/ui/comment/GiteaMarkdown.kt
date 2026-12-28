@@ -8,7 +8,7 @@ import de.hendrikfrahmann.giteaplugin.repository.GiteaProjectConnection
 /**
  * Markdown → HTML for descriptions and comments: Gitea's own rendering (`POST /markdown`, so `#1`/`@user` links match
  * the web UI), or [renderLocally] for anonymous connections – Gitea answers `401` there. Code blocks are highlighted
- * with the editor's colours ([GiteaCodeBlocks]).
+ * with the editor's colours ([GiteaCodeBlocks]), paragraphs marked for their spacing ([GiteaParagraphSpacing]).
  */
 object GiteaMarkdown {
   suspend fun render(project: Project, connection: GiteaProjectConnection, text: String): String {
@@ -16,7 +16,7 @@ object GiteaMarkdown {
       connection.isAnonymous -> renderLocally(text)
       else -> connection.api.renderMarkdown(text, connection.repo.repository.path)
     }
-    return GiteaCodeBlocks.highlight(project, html)
+    return GiteaParagraphSpacing.mark(GiteaCodeBlocks.highlight(project, html))
   }
 
   /**
