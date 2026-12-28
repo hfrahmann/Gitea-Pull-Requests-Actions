@@ -186,9 +186,9 @@ class GiteaActionsIntegrationTest {
       assertThrows(GiteaHttpStatusError::class.java) { runBlocking { GiteaRunners.load(reviewer, repo, owner, GiteaUserDTO(4, "intellij-reviewer")) } }
     }
     finally {
-      runCatching { dev.deleteSecret(repoScope, name) }
-      runCatching { dev.deleteVariable(repoScope, "${name}_R") }
-      runCatching { dev.deleteVariable(repoScope, name) }
+      val _ = runCatching { dev.deleteSecret(repoScope, name) }
+      val _ = runCatching { dev.deleteVariable(repoScope, "${name}_R") }
+      val _ = runCatching { dev.deleteVariable(repoScope, name) }
     }
     assertTrue(dev.loadSecrets(repoScope).none { it.name == name })
   }
@@ -215,9 +215,9 @@ class GiteaActionsIntegrationTest {
       assertEquals(GiteaHttpStatusError.Kind.FORBIDDEN, notOwner.kind)
     }
     finally {
-      runCatching { dev.deleteSecret(org, name) }
+      val _ = runCatching { dev.deleteSecret(org, name) }
       for (scope in listOf(org, GiteaActionsScope.User)) {
-        runCatching { dev.deleteVariable(scope, name) }
+        val _ = runCatching { dev.deleteVariable(scope, name) }
       }
     }
   }

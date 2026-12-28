@@ -156,7 +156,9 @@ class GiteaLocalRunOutput {
     }
 
     fun step(number: Long, name: String) {
-      steps.getOrPut(number) { LocalStep(number, name) }
+      if (number !in steps) {
+        steps[number] = LocalStep(number, name)
+      }
     }
 
     /** The step's section; its first shown line starts it. */

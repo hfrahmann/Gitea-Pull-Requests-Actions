@@ -352,7 +352,9 @@ object GiteaSecretsComponentFactory {
       },
     )
     val table = table(model)
-    val reload = { cs.launch(Dispatchers.EDT) { loadRunners(connection, table, model) } }
+    fun reload() {
+      cs.launch(Dispatchers.EDT) { loadRunners(connection, table, model) }
+    }
     val refresh = object : DumbAwareAction(GiteaBundle.messagePointer("action.de.hendrikfrahmann.giteaplugin.Actions.Refresh.text"),
                                            AllIcons.Actions.Refresh) {
       override fun actionPerformed(e: AnActionEvent) {

@@ -34,11 +34,11 @@ class GiteaProjectConnection(
   val isAnonymous: Boolean get() = account.isAnonymous
 
   override suspend fun close() {
-    runCatching { scopeJob().cancelAndJoin() }
+    val _ = runCatching { scopeJob().cancelAndJoin() }
   }
 
   override suspend fun awaitClose() {
-    runCatching { scopeJob().join() }
+    val _ = runCatching { scopeJob().join() }
   }
 
   private fun scopeJob(): Job = scope.coroutineContext[Job] ?: error("The connection scope has no job")

@@ -176,7 +176,7 @@ internal class LoopbackListener private constructor(private val server: HttpServ
   override fun close() {
     response.complete(false to null)
     if (callback.isCompleted) {
-      runCatching { pageWritten.get(PAGE_WRITE_TIMEOUT_MS, TimeUnit.MILLISECONDS) }
+      val _ = runCatching { pageWritten.get(PAGE_WRITE_TIMEOUT_MS, TimeUnit.MILLISECONDS) }
     }
     callback.cancel()
     server.stop(0)

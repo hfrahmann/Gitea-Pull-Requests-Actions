@@ -156,7 +156,7 @@ class GiteaActionsApiTest {
     mock.enqueue(json("""{"message":"artifact not found"}""", 404))
     val api = api()
     val target = dir.resolve("gone.zip")
-    runCatching { api.download(api.artifactZipUri(repository, 99), target) }
+    val _ = runCatching { api.download(api.artifactZipUri(repository, 99), target) }
     assertFalse(Files.exists(target))
     assertEquals(0L, Files.list(dir).count())
   }
