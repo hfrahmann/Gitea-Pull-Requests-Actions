@@ -1,6 +1,8 @@
 package de.hendrikfrahmann.giteaplugin.tasks
 
+import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.util.JDOMUtil
+import com.intellij.openapi.util.registry.Registry
 import com.intellij.tasks.TaskRepositoryType
 import com.intellij.tasks.TaskType
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
@@ -107,6 +109,24 @@ class GiteaTaskRepositoryTest : BasePlatformTestCase() {
     val request = mock.takeRequest()
     assertEquals("PATCH", request.method)
     assertEquals("""{"state":"open"}""", request.body!!.utf8())
+  }
+
+  /** The "Open Task" dialog does this; in tests the platform checks for blocking calls on the EDT only with the registry key. */
+  fun `test state can be changed on the EDT`() {
+    assertTrue(ApplicationManager.getApplication().isDispatchThread)
+    Registry.get("ide.run.blocking.cancellable.assert.in.tests").setValue(true, testRootDisposable)
+    val repository = repository()
+    mock.enqueue(json(issue(12)))
+    val task = repository.findTask("plugin-playground-12")!!
+    takeQuery()
+
+    mock.enqueue(json(issue(12, state = "closed")))
+    repository.setTaskState(task, GiteaTaskRepository.closedState())
+    assertEquals("""{"state":"closed"}""", mock.takeRequest().body!!.utf8())
+
+    mock.enqueue(json("""{"message":"user does not have permission"}""", 403))
+    val e = runCatching { repository.setTaskState(task, GiteaTaskRepository.openState()) }.exceptionOrNull()
+    assertTrue(e?.message.orEmpty(), e?.message.orEmpty().contains("user does not have permission"))
   }
 
   fun `test server errors are shown with gitea's message`() {
