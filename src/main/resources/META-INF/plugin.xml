@@ -83,12 +83,13 @@
                              bundle="messages.GiteaBundle" key="settings.mcp.display.name"
                              instance="de.hendrikfrahmann.giteaplugin.settings.GiteaMcpSettingsConfigurable"/>
 
-    <toolWindow id="Gitea Pull Requests" icon="/icons/giteaToolWindow.svg" anchor="left" doNotActivateOnStart="true"
+    <!-- Tool window ids are global in the IDE, hence the prefix; the titles are toolwindow.stripe.<id> in the bundle -->
+    <toolWindow id="de.hendrikfrahmann.giteaplugin.PullRequests" icon="/icons/giteaToolWindow.svg" anchor="left" doNotActivateOnStart="true"
                 factoryClass="de.hendrikfrahmann.giteaplugin.pullrequest.ui.toolwindow.GiteaToolWindowFactory"
                 canCloseContents="true"/>
 
     <!-- Gitea Actions: own tool window (tree + job log), status bar summary -->
-    <toolWindow id="Gitea Actions" icon="/icons/giteaToolWindow.svg" anchor="bottom" doNotActivateOnStart="true"
+    <toolWindow id="de.hendrikfrahmann.giteaplugin.Actions" icon="/icons/giteaToolWindow.svg" anchor="bottom" doNotActivateOnStart="true"
                 factoryClass="de.hendrikfrahmann.giteaplugin.actions.ui.toolwindow.GiteaActionsToolWindowFactory"
                 canCloseContents="true"/>
     <statusBarWidgetFactory id="Gitea.Actions" implementation="de.hendrikfrahmann.giteaplugin.actions.ui.GiteaActionsStatusBarWidgetFactory"
@@ -114,7 +115,7 @@
     <editorNotificationProvider implementation="de.hendrikfrahmann.giteaplugin.actions.workflow.GiteaInactiveWorkflowNotificationProvider"/>
     <fileIconProvider implementation="de.hendrikfrahmann.giteaplugin.actions.workflow.GiteaWorkflowFileIconProvider"/>
     <iconProvider implementation="de.hendrikfrahmann.giteaplugin.actions.workflow.GiteaDirectoryIconProvider"/>
-    <notificationGroup id="Gitea Actions" displayType="TOOL_WINDOW" toolWindowId="Gitea Actions" key="notification.group.actions"/>
+    <notificationGroup id="Gitea Actions" displayType="TOOL_WINDOW" toolWindowId="de.hendrikfrahmann.giteaplugin.Actions" key="notification.group.actions"/>
 
     <vcsAnnotationGutterActionProvider implementation="de.hendrikfrahmann.giteaplugin.ui.action.GiteaAnnotationGutterActionProvider"/>
     <vcsAnnotationGutterActionProvider
