@@ -178,7 +178,7 @@ class GiteaReviewDataTest {
     withTimeout(TIMEOUT) { data.state.first { it != null } }
     data.addComment("src/Hello.kt", Side.RIGHT, 2, "abc", "typo", pending = true)
 
-    runCatching { data.submitReview(GiteaReviewEvent.APPROVED, "", "abc") }
+    val _ = runCatching { data.submitReview(GiteaReviewEvent.APPROVED, "", "abc") }
     assertEquals(1, data.state.value!!.getOrThrow().draftCount)
 
     data.discardPendingReview()

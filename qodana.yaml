@@ -13,6 +13,11 @@ include:
   - name: UnusedSymbol
 exclude:
   - name: UnstableApiUsage
+  # TODO temporary: since Kotlin 2.5 these two ask for square brackets in position-based destructuring (`val [a, b] = pair`),
+  # in preparation of name-based destructuring. detekt (SpacingAroundSquareBrackets) rejects that syntax so far. Convert the
+  # whole code base in a PR of its own once detekt accepts it, then remove both entries.
+  - name: DestructingShortFormNameMismatch
+  - name: CustomComponentDestructuringMigration
   - name: All
     paths:
       - temp

@@ -160,7 +160,7 @@ internal class LoopbackListener private constructor(private val server: HttpServ
 
   /** Query parameters of the redirect. */
   val callback = CompletableDeferred<Map<String, String>>()
-  private val response = CompletableDeferred<Pair<Boolean, String?>>()
+  private val response = CompletableDeferred<PageOutcome>()
   /** Completed once the result page has been written, so [close] doesn't cut it off. */
   private val pageWritten = CompletableFuture<Unit>()
 
@@ -170,13 +170,13 @@ internal class LoopbackListener private constructor(private val server: HttpServ
   }
 
   fun respond(success: Boolean, message: String?) {
-    response.complete(success to message)
+    response.complete(PageOutcome(success, message))
   }
 
   override fun close() {
-    response.complete(false to null)
+    response.complete(PageOutcome(false, null))
     if (callback.isCompleted) {
-      runCatching { pageWritten.get(PAGE_WRITE_TIMEOUT_MS, TimeUnit.MILLISECONDS) }
+      val _ = runCatching { pageWritten.get(PAGE_WRITE_TIMEOUT_MS, TimeUnit.MILLISECONDS) }
     }
     callback.cancel()
     server.stop(0)
@@ -197,20 +197,23 @@ internal class LoopbackListener private constructor(private val server: HttpServ
   }
 
   private fun writePage(exchange: HttpExchange) {
-    val (success, message) = try {
+    val outcome = try {
       // Listener thread, not a coroutine: wait for the token exchange so the page can report its outcome
       response.asCompletableFuture().get(RESPONSE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
     }
     catch (_: Exception) {
-      false to null
+      PageOutcome(false, null)
     }
-    val bytes = page(success, message).toByteArray(Charsets.UTF_8)
+    val bytes = page(outcome.success, outcome.message).toByteArray(Charsets.UTF_8)
     exchange.responseHeaders.add("Content-Type", "text/html; charset=utf-8")
     exchange.responseHeaders.add("Referrer-Policy", "no-referrer")
     exchange.responseHeaders.add("Cache-Control", "no-store")
     exchange.sendResponseHeaders(200, bytes.size.toLong())
     exchange.responseBody.write(bytes)
   }
+
+  /** What the page in the browser tells the user. */
+  private class PageOutcome(val success: Boolean, val message: String?)
 
   companion object {
     private const val RESPONSE_TIMEOUT_MS = 30_000L

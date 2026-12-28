@@ -88,10 +88,10 @@ class GiteaLocalRunOutput {
       runner += GiteaLogEntry(null, text, GiteaLogSectionRef.SET_UP)
       return
     }
-    val (time, level, msg) = match.destructured
-    val rest = match.groupValues[REST_GROUP].trim()
-    val message = unquote(msg) + rest.takeIf { it.isNotEmpty() }?.let { " $it" }.orEmpty()
-    runner += entries(parseInstant(time), command(level, message), GiteaLogSectionRef.SET_UP)
+    val groups = match.groupValues
+    val rest = groups[REST_GROUP].trim()
+    val message = unquote(groups[MESSAGE_GROUP]) + rest.takeIf { it.isNotEmpty() }?.let { " $it" }.orEmpty()
+    runner += entries(parseInstant(groups[TIME_GROUP]), command(groups[LEVEL_GROUP], message), GiteaLogSectionRef.SET_UP)
   }
 
   private fun addJobLine(json: JsonNode) {
@@ -156,7 +156,9 @@ class GiteaLocalRunOutput {
     }
 
     fun step(number: Long, name: String) {
-      steps.getOrPut(number) { LocalStep(number, name) }
+      if (number !in steps) {
+        steps[number] = LocalStep(number, name)
+      }
     }
 
     /** The step's section; its first shown line starts it. */
@@ -215,6 +217,9 @@ class GiteaLocalRunOutput {
 
     /** logrus' text format, used before the JSON logger is set up: `time="…" level=info msg="…" error="…"`. */
     private val LOGRUS_TEXT = Regex("""^time="([^"]*)" level=(\w+) msg="((?:[^"\\]|\\.)*)"(.*)$""")
+    private const val TIME_GROUP = 1
+    private const val LEVEL_GROUP = 2
+    private const val MESSAGE_GROUP = 3
     private const val REST_GROUP = 4
     private val MATRIX_SUFFIX = Regex("""-\d+$""")
 
@@ -236,7 +241,8 @@ class GiteaLocalRunOutput {
       val job = json.text("job")?.trim().orEmpty()
       val name = job.substringAfter('/').takeIf { it.isNotEmpty() } ?: json.text("jobID").orEmpty()
       val matrix = json.get("matrix")?.takeIf { it.isObject && !it.isEmpty } ?: return name
-      val values = matrix.properties().joinToString(", ") { (_, value) ->
+      val values = matrix.properties().joinToString(", ") { entry ->
+        val value = entry.value
         when {
           value.isValueNode -> value.asText()
           else -> value.toString()

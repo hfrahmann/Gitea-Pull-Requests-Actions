@@ -322,12 +322,15 @@ object GiteaSecretsComponentFactory {
         // the level in gray, then its name: "Repository  owner/repo"
         renderer = object : ColoredListCellRenderer<GiteaActionsScope>() {
           override fun customizeCellRenderer(list: JList<out GiteaActionsScope>, value: GiteaActionsScope?, index: Int, selected: Boolean, hasFocus: Boolean) {
-            val (level, name) = when (value) {
-              is GiteaActionsScope.Repository -> GiteaBundle.message("actions.secrets.scope.repository") to repository.toString()
-              is GiteaActionsScope.Organization -> GiteaBundle.message("actions.secrets.scope.organization") to value.name
-              GiteaActionsScope.User -> GiteaBundle.message("actions.secrets.scope.user") to user
-              null -> return
+            when (value) {
+              is GiteaActionsScope.Repository -> appendScope(GiteaBundle.message("actions.secrets.scope.repository"), repository.toString())
+              is GiteaActionsScope.Organization -> appendScope(GiteaBundle.message("actions.secrets.scope.organization"), value.name)
+              GiteaActionsScope.User -> appendScope(GiteaBundle.message("actions.secrets.scope.user"), user)
+              null -> Unit
             }
+          }
+
+          private fun appendScope(level: String, name: String) {
             append(level, SimpleTextAttributes.GRAYED_ATTRIBUTES)
             append("  ")
             append(name)
@@ -352,7 +355,9 @@ object GiteaSecretsComponentFactory {
       },
     )
     val table = table(model)
-    val reload = { cs.launch(Dispatchers.EDT) { loadRunners(connection, table, model) } }
+    fun reload() {
+      cs.launch(Dispatchers.EDT) { loadRunners(connection, table, model) }
+    }
     val refresh = object : DumbAwareAction(GiteaBundle.messagePointer("action.de.hendrikfrahmann.giteaplugin.Actions.Refresh.text"),
                                            AllIcons.Actions.Refresh) {
       override fun actionPerformed(e: AnActionEvent) {
