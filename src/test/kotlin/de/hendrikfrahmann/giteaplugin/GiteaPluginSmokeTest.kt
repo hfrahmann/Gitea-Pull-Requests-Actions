@@ -29,7 +29,8 @@ class GiteaPluginSmokeTest : BasePlatformTestCase() {
   }
 
   fun `test bundle and icons resolve`() {
-    assertEquals("Gitea Pull Requests", GiteaBundle.message("toolwindow.stripe.Gitea_Pull_Requests"))
+    assertEquals("Gitea Pull Requests", GiteaBundle.message("toolwindow.stripe.${GiteaToolWindowFactory.ID}"))
+    assertEquals("Gitea Actions", GiteaBundle.message("toolwindow.stripe.${GiteaActionsToolWindowFactory.ID}"))
     // headless (Linux CI) the platform hands out a 1x1 placeholder until icons are activated
     val headless = GraphicsEnvironment.isHeadless()
     if (headless) {
@@ -62,7 +63,7 @@ class GiteaPluginSmokeTest : BasePlatformTestCase() {
     val actionManager = ActionManager.getInstance()
     for (name in listOf("PullRequest.Show.List", "PullRequest.Show", "PullRequest.Open.In.Browser",
                       "PullRequest.Copy.Link", "PullRequest.List.Refresh", "PullRequest.List.Actions")) {
-      val id = "$ACTION_ID_PREFIX$name"
+      val id = "$ID_PREFIX$name"
       assertNotNull(id, actionManager.getAction(id))
     }
     assertTrue(ToolWindowEP.EP_NAME.extensionList.any { it.id == GiteaToolWindowFactory.ID })
@@ -76,7 +77,7 @@ class GiteaPluginSmokeTest : BasePlatformTestCase() {
                        "Actions.Artifact.Download", "Actions.Run.Download.Logs", "Actions.Open.In.Browser",
                        "Actions.Copy.Link", "Actions.Secrets", "Actions.Toolbar", "Actions.Tree.Popup", "PullRequest.ShowActions")
     for (name in names) {
-      val id = "$ACTION_ID_PREFIX$name"
+      val id = "$ID_PREFIX$name"
       val action = actionManager.getAction(id)
       assertNotNull(id, action)
       if (action !is ActionGroup) {
@@ -92,10 +93,18 @@ class GiteaPluginSmokeTest : BasePlatformTestCase() {
     val xml = File("src/main/resources/META-INF/plugin.xml").readText()
     val ids = Regex("""<(?:action|group)\s[^>]*\bid="([^"]+)"""").findAll(xml).map { it.groupValues[1] }.toList()
     assertFalse(ids.isEmpty())
-    assertEquals(emptyList<String>(), ids.filterNot { it.startsWith(ACTION_ID_PREFIX) })
+    assertEquals(emptyList<String>(), ids.filterNot { it.startsWith(ID_PREFIX) })
+  }
+
+  /** Tool window ids are global too: with a second "Gitea Pull Requests" the IDE fails to register one of them. */
+  fun `test tool window ids start with the plugin id`() {
+    val xml = File("src/main/resources/META-INF/plugin.xml").readText()
+    val ids = Regex("""\b(?:toolWindowId|toolWindow\s+id)="([^"]+)"""").findAll(xml).map { it.groupValues[1] }.toSet()
+    assertEquals(setOf(GiteaToolWindowFactory.ID, GiteaActionsToolWindowFactory.ID), ids)
+    assertEquals(emptyList<String>(), ids.filterNot { it.startsWith(ID_PREFIX) })
   }
 
   private companion object {
-    const val ACTION_ID_PREFIX = "de.hendrikfrahmann.giteaplugin."
+    const val ID_PREFIX = "de.hendrikfrahmann.giteaplugin."
   }
 }
