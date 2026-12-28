@@ -63,7 +63,7 @@ class GiteaActionsToolWindowFactory : ToolWindowFactory, DumbAware {
   override fun shouldBeAvailable(project: Project): Boolean = false
 
   companion object {
-    const val ID: String = "Gitea Actions"
+    const val ID: String = "de.hendrikfrahmann.giteaplugin.Actions"
   }
 }
 
