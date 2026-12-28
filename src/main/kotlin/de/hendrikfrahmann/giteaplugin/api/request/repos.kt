@@ -45,7 +45,10 @@ fun GiteaApi.labelsFlow(repository: GiteaRepositoryPath): Flow<List<GiteaLabelDT
 /** `GET /repos/{owner}/{repo}/milestones?state=all` – page by page. */
 fun GiteaApi.milestonesFlow(repository: GiteaRepositoryPath): Flow<List<GiteaMilestoneDTO>> =
   GiteaPagination.pagesFlow { page, limit ->
-    getJsonList(server.repoApiUri(repository, "milestones").withQuery { "state" eq "all"; page(page, limit) })
+    getJsonList(server.repoApiUri(repository, "milestones").withQuery {
+      "state" eq "all"
+      page(page, limit)
+    })
   }
 
 /** `GET /repos/{owner}/{repo}/assignees` – users with write access (not paged). */

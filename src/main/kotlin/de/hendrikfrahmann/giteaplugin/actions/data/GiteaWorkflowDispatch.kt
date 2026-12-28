@@ -236,8 +236,14 @@ internal object GiteaMiniYaml {
             quote = null
           }
         }
-        c == '"' || c == '\'' -> { current.append(c); quote = c }
-        c == ',' -> { parts += current.toString().trim(); current.clear() }
+        c == '"' || c == '\'' -> {
+          current.append(c)
+          quote = c
+        }
+        c == ',' -> {
+          parts += current.toString().trim()
+          current.clear()
+        }
         else -> current.append(c)
       }
     }

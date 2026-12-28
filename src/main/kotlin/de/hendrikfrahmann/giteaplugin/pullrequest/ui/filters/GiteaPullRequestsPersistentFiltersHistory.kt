@@ -57,9 +57,12 @@ class GiteaPullRequestsPersistentFiltersHistory : PersistentStateComponent<Gitea
       fun of(value: GiteaPullRequestsFiltersValue): FilterBean = FilterBean().apply {
         query = value.searchQuery
         state = value.state?.name
-        author = value.author?.login; authorName = value.author?.fullName
-        assignee = value.assignee?.login; assigneeName = value.assignee?.fullName
-        reviewer = value.reviewer?.login; reviewerName = value.reviewer?.fullName
+        author = value.author?.login
+        authorName = value.author?.fullName
+        assignee = value.assignee?.login
+        assigneeName = value.assignee?.fullName
+        reviewer = value.reviewer?.login
+        reviewerName = value.reviewer?.fullName
         label = value.label
         milestone = value.milestone
         draft = value.draft?.name

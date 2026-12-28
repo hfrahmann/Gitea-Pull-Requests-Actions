@@ -21,20 +21,31 @@ class GiteaRemoteUrlTest {
   @Test
   fun `parses https, ssh and scp-like remotes`() {
     GiteaRemoteUrl.parse("https://Git.Example.com/intellij-dev/plugin-playground.git")!!.let {
-      assertEquals("https", it.scheme); assertEquals("git.example.com", it.host); assertEquals(-1, it.port)
-      assertEquals("", it.pathPrefix); assertEquals(playground, it.repositoryPath); assertTrue(it.isHttp)
+      assertEquals("https", it.scheme)
+      assertEquals("git.example.com", it.host)
+      assertEquals(-1, it.port)
+      assertEquals("", it.pathPrefix)
+      assertEquals(playground, it.repositoryPath)
+      assertTrue(it.isHttp)
     }
     GiteaRemoteUrl.parse("http://127.0.0.1:3000/intellij-dev/plugin-playground")!!.let {
-      assertEquals(3000, it.port); assertEquals(playground, it.repositoryPath)
+      assertEquals(3000, it.port)
+      assertEquals(playground, it.repositoryPath)
     }
     GiteaRemoteUrl.parse("https://user@example.com/gitea/sub/intellij-dev/plugin-playground.git/")!!.let {
-      assertEquals("gitea/sub", it.pathPrefix); assertEquals(playground, it.repositoryPath)
+      assertEquals("gitea/sub", it.pathPrefix)
+      assertEquals(playground, it.repositoryPath)
     }
     GiteaRemoteUrl.parse("git@one.intranet:intellij-dev/plugin-playground.git")!!.let {
-      assertEquals("ssh", it.scheme); assertEquals("one.intranet", it.host); assertFalse(it.isHttp); assertEquals(playground, it.repositoryPath)
+      assertEquals("ssh", it.scheme)
+      assertEquals("one.intranet", it.host)
+      assertFalse(it.isHttp)
+      assertEquals(playground, it.repositoryPath)
     }
     GiteaRemoteUrl.parse("ssh://git@one.intranet:2222/intellij-dev/plugin-playground.git")!!.let {
-      assertEquals("ssh", it.scheme); assertEquals(2222, it.port); assertEquals(playground, it.repositoryPath)
+      assertEquals("ssh", it.scheme)
+      assertEquals(2222, it.port)
+      assertEquals(playground, it.repositoryPath)
     }
   }
 
