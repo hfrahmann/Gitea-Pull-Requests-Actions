@@ -71,7 +71,10 @@ class GiteaCheckoutPullRequestAction : DumbAwareAction() {
   }
 
   override fun actionPerformed(e: AnActionEvent) {
-    e.getData(GiteaPullRequestsActionKeys.DETAILS_VM)?.let { it.branchesVm.fetchAndCheckoutRemoteBranch(); return }
+    e.getData(GiteaPullRequestsActionKeys.DETAILS_VM)?.let {
+      it.branchesVm.fetchAndCheckoutRemoteBranch()
+      return
+    }
     val projectVm = e.getData(GiteaPullRequestsActionKeys.CONNECTED_PROJECT_VM) ?: return
     val selected = e.getData(GiteaPullRequestsActionKeys.SELECTED) ?: return
     projectVm.checkoutPullRequest(selected.number)
