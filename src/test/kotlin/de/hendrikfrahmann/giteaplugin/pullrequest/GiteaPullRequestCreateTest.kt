@@ -76,7 +76,8 @@ class GiteaPullRequestCreateTest {
     mock.enqueue(response(404, """{"message":"not found"}"""))
     mock.enqueue(response(200, "## Summary\n"))
     assertEquals("## Summary\n", GiteaPullRequestCreateDefaults.loadTemplate(api, repo, "main"))
-    mock.takeRequest(); mock.takeRequest()
+    mock.takeRequest()
+    mock.takeRequest()
     assertEquals("/api/v1/repos/intellij-dev/plugin-playground/raw/.gitea/PULL_REQUEST_TEMPLATE.md?ref=main", mock.takeRequest().target)
   }
 

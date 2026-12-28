@@ -243,7 +243,10 @@ class GiteaActionsTreeController(
     model.setChildren(parent, items)
     for (child in parent.childNodes()) {
       val data = child.data ?: continue
-      knownChildren(data)?.let { updateChildren(child, it); continue }
+      knownChildren(data)?.let {
+        updateChildren(child, it)
+        continue
+      }
       if (data is GiteaActionsNode.Run && loadedVersions[data.key] != null && loadedVersions[data.key] != data.version) {
         // changed while collapsed: load again on the next expand
         if (!tree.isExpanded(TreePath(child.path))) {
