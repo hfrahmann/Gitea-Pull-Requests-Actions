@@ -146,16 +146,16 @@ class GiteaActionsIntegrationTest {
   fun `artifact and run logs download through the signed redirect`(@TempDir dir: Path) = runBlocking {
     assumeTrue(GiteaTestEnv.hasRunner, "needs finished workflow runs")
     val runs = dev.loadRuns(repo, GiteaActionRunsFilter(), 1, 30).workflowRuns.map(GiteaRun::from)
-    val (run, artifact) = runs.firstNotNullOf { run ->
+    val runWithArtifact = runs.firstNotNullOf { run ->
       dev.loadRunArtifacts(repo, run.id).map(GiteaArtifact::from).firstOrNull { !it.expired }?.let { run to it }
     }
     val zip = dir.resolve("artifact.zip")
-    dev.download(dev.artifactZipUri(repo, artifact.id), zip)
+    dev.download(dev.artifactZipUri(repo, runWithArtifact.second.id), zip)
     assertEquals("PK", String(Files.readAllBytes(zip).copyOf(2)))
     assertTrue(Files.isRegularFile(GiteaActionsDownloads.unzip(zip).resolve("build-info.txt")))
 
     val logs = dir.resolve("logs.zip")
-    dev.download(dev.runLogsZipUri(repo, run.id), logs)
+    dev.download(dev.runLogsZipUri(repo, runWithArtifact.first.id), logs)
     assertEquals("PK", String(Files.readAllBytes(logs).copyOf(2)))
   }
 
