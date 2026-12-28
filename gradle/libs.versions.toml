@@ -1,6 +1,6 @@
 [versions]
 kotlin = "2.4.21"
-jackson = "2.23.0"
+jackson = "2.23.1"
 intellijPlatform = "2.20.1"
 changelog = "2.5.0"
 junit5 = "5.14.5"
