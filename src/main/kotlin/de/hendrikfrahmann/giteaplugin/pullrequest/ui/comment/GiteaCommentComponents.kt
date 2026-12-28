@@ -114,7 +114,8 @@ object GiteaCommentComponents {
    */
   fun createBodyPane(cs: CoroutineScope, ctx: GiteaCommentContext, body: String): JEditorPane {
     val rendered = MarkdownCache.cached(body)
-    val pane = SimpleHtmlPane(addBrowserListener = false, customImageLoader = ctx.imageLoader).apply {
+    val pane = SimpleHtmlPane(additionalStyleSheet = GiteaParagraphSpacing.styleSheet(), addBrowserListener = false,
+                              customImageLoader = ctx.imageLoader).apply {
       GiteaHtmlLineBreaking.install(this)
       setHtmlBody(rendered ?: plainHtml(body))
       addHyperlinkListener { e ->

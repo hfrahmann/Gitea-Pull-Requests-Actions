@@ -19,7 +19,9 @@ import de.hendrikfrahmann.giteaplugin.api.dto.GiteaCommitDTO
 import de.hendrikfrahmann.giteaplugin.pullrequest.data.GiteaPullRequestChanges
 import de.hendrikfrahmann.giteaplugin.pullrequest.data.GiteaPullRequestDataProvider
 import de.hendrikfrahmann.giteaplugin.pullrequest.data.GiteaPullRequestViewedState
+import de.hendrikfrahmann.giteaplugin.pullrequest.ui.details.GiteaChangesSorting
 import de.hendrikfrahmann.giteaplugin.repository.GiteaProjectConnection
+import de.hendrikfrahmann.giteaplugin.repository.GiteaProjectSettings
 import de.hendrikfrahmann.giteaplugin.ui.action.GiteaWebUrls
 import de.hendrikfrahmann.giteaplugin.util.childScope
 import kotlinx.coroutines.CancellationException
@@ -42,6 +44,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.net.URI
 import java.time.OffsetDateTime
 import java.util.Date
@@ -141,10 +144,12 @@ class GiteaPullRequestChangesViewModel(
    * `CodeReviewChangeListViewModelBase`, which is internal API.
    */
   abstract inner class GiteaPullRequestChangeListViewModel(scope: CoroutineScope, private val changeList: CodeReviewChangeList)
-    : CodeReviewChangeListViewModel.WithDetails {
+    : CodeReviewChangeListViewModel.WithDetails, CodeReviewChangeListViewModel.WithGrouping {
     protected val cs: CoroutineScope = scope.childScope()
     override val project: Project get() = this@GiteaPullRequestChangesViewModel.project
     override val changes: List<RefComparisonChange> = changeList.changes
+    override val grouping: StateFlow<Set<String>> get() = GiteaProjectSettings.getInstance(project).changesGrouping
+
     /** The whole PR has no changes, not just the selected commit. */
     val isPullRequestEmpty: Boolean get() = this@GiteaPullRequestChangesViewModel.changes.value?.getOrNull()?.comparison?.changes?.isEmpty() == true
 
@@ -168,13 +173,18 @@ class GiteaPullRequestChangesViewModel(
       }
     }
 
+    override fun setGrouping(grouping: Collection<String>) = GiteaProjectSettings.getInstance(project).setChangesGrouping(grouping)
+
     override fun updateSelectedChanges(selection: ChangesSelection?) {
       _changesSelection.value = selection
     }
 
     override fun showDiffPreview() {
       val selection = changesSelection.value ?: return
-      cs.launch(Dispatchers.EDT) { showDiff(ListSelection.createAt(selection.changes, selection.selectedIdx)) }
+      cs.launch {
+        val sorted = GiteaChangesSorting.sort(project, selection)
+        withContext(Dispatchers.EDT) { showDiff(sorted) }
+      }
     }
 
     override fun showDiff() = showDiffPreview()

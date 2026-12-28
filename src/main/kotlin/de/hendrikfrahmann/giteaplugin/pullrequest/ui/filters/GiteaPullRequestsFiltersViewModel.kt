@@ -9,6 +9,7 @@ import de.hendrikfrahmann.giteaplugin.api.dto.GiteaMilestoneDTO
 import de.hendrikfrahmann.giteaplugin.api.dto.GiteaUserDTO
 import de.hendrikfrahmann.giteaplugin.pullrequest.data.GiteaPullRequestState
 import de.hendrikfrahmann.giteaplugin.pullrequest.ui.filters.GiteaPullRequestsFiltersValue.DraftFilter
+import de.hendrikfrahmann.giteaplugin.pullrequest.ui.filters.GiteaPullRequestsFiltersValue.ReviewFilter
 import de.hendrikfrahmann.giteaplugin.pullrequest.ui.filters.GiteaPullRequestsFiltersValue.UserFilterValue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -36,6 +37,11 @@ sealed class GiteaPullRequestsQuickFilter : ReviewListQuickFilter<GiteaPullReque
 
   class ReviewRequested(user: GiteaUserDTO) : GiteaPullRequestsQuickFilter() {
     override val filter = GiteaPullRequestsFiltersValue(state = GiteaPullRequestState.OPEN, reviewer = UserFilterValue.of(user))
+  }
+
+  /** Always the logged-in user, so it needs a login but no user value. */
+  class ReviewedByMe : GiteaPullRequestsQuickFilter() {
+    override val filter = GiteaPullRequestsFiltersValue(state = GiteaPullRequestState.OPEN, review = ReviewFilter.REVIEWED_BY_ME)
   }
 
   class Closed : GiteaPullRequestsQuickFilter() {
@@ -66,6 +72,7 @@ class GiteaPullRequestsFiltersViewModel(
     if (currentUser != null) {
       add(GiteaPullRequestsQuickFilter.CreatedByMe(currentUser))
       add(GiteaPullRequestsQuickFilter.ReviewRequested(currentUser))
+      add(GiteaPullRequestsQuickFilter.ReviewedByMe())
       add(GiteaPullRequestsQuickFilter.AssignedToMe(currentUser))
     }
     add(GiteaPullRequestsQuickFilter.Closed())
@@ -74,7 +81,13 @@ class GiteaPullRequestsFiltersViewModel(
   val stateFilterState: MutableStateFlow<GiteaPullRequestState?> = searchState.partialState(GiteaPullRequestsFiltersValue::state) { copy(state = it) }
   val authorFilterState: MutableStateFlow<UserFilterValue?> = searchState.partialState(GiteaPullRequestsFiltersValue::author) { copy(author = it) }
   val assigneeFilterState: MutableStateFlow<UserFilterValue?> = searchState.partialState(GiteaPullRequestsFiltersValue::assignee) { copy(assignee = it) }
-  val reviewerFilterState: MutableStateFlow<UserFilterValue?> = searchState.partialState(GiteaPullRequestsFiltersValue::reviewer) { copy(reviewer = it) }
+  /** Choosing a reviewer clears [reviewFilterState] and the other way round. */
+  val reviewerFilterState: MutableStateFlow<UserFilterValue?> = searchState.partialState(GiteaPullRequestsFiltersValue::reviewer) { chosen ->
+    copy(reviewer = chosen, review = review.takeIf { chosen == null })
+  }
+  val reviewFilterState: MutableStateFlow<ReviewFilter?> = searchState.partialState(GiteaPullRequestsFiltersValue::review) { chosen ->
+    copy(review = chosen, reviewer = reviewer.takeIf { chosen == null })
+  }
   val labelFilterState: MutableStateFlow<String?> = searchState.partialState(GiteaPullRequestsFiltersValue::label) { copy(label = it) }
   val milestoneFilterState: MutableStateFlow<String?> = searchState.partialState(GiteaPullRequestsFiltersValue::milestone) { copy(milestone = it) }
   val draftFilterState: MutableStateFlow<DraftFilter?> = searchState.partialState(GiteaPullRequestsFiltersValue::draft) { copy(draft = it) }

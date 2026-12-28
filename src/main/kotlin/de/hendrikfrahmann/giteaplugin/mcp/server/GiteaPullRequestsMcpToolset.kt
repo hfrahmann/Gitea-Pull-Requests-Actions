@@ -201,7 +201,8 @@ class GiteaPullRequestsMcpToolset : McpToolset {
 
   @McpTool(name = "giteapr_add_pending_review_comment")
   @McpDescription("Review mode: queues an inline comment in the IDE's pending review, where the user sees it in the diff and editors before it " +
-                  "is sent with giteapr_submit_review. Kept in the IDE only (lost when it closes). Only for the repository the IDE is connected to.$WRITE")
+                  "is sent with giteapr_submit_review. Stored as a pending review on Gitea 28.4+, in the IDE before that. " +
+                  "Only for the repository the IDE is connected to.$WRITE")
   suspend fun addPendingReviewComment(
     @McpDescription(NUMBER) number: Long,
     @McpDescription("File path in the repository") path: String,

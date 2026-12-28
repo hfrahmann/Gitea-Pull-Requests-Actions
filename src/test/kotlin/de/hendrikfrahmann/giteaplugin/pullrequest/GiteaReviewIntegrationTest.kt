@@ -5,6 +5,7 @@ import de.hendrikfrahmann.giteaplugin.GiteaTestEnv
 import de.hendrikfrahmann.giteaplugin.api.GiteaApi
 import de.hendrikfrahmann.giteaplugin.api.GiteaApiImpl
 import de.hendrikfrahmann.giteaplugin.api.GiteaCredentials
+import de.hendrikfrahmann.giteaplugin.api.GiteaFeature
 import de.hendrikfrahmann.giteaplugin.api.GiteaRepositoryPath
 import de.hendrikfrahmann.giteaplugin.api.GiteaServerPath
 import de.hendrikfrahmann.giteaplugin.api.dto.GiteaPullRequestDTO
@@ -35,7 +36,7 @@ import java.util.Base64
 
 /**
  * Review round trip against the dev Gitea on a throwaway PR in `pr-list-playground` (closed and its branch deleted at
- * the end): pending comments are drafts submitted in one review (one timeline entry), submit, reply, resolve, edit, delete, old-side comment, discard pending.
+ * the end): pending comments (drafts, from 28.4 on a pending review on the server) submitted in one review (one timeline entry), submit, reply, resolve, edit, delete, old-side comment, discard pending.
  * `./gradlew integrationTest`; skipped without gitea-test.local.env.
  */
 @Tag("integration")
@@ -64,15 +65,18 @@ class GiteaReviewIntegrationTest {
     val pr = dev.loadJsonValue<GiteaPullRequestDTO>(dev.request(dev.server.repoApiUri(repo, "pulls"))
                                                        .jsonBody("POST", NewPr("Review IT", branch, "main")).build()).body
     val head = pr.head!!.sha
+    val pendingOnServer = reviewer.loadServerMetadata().supports(GiteaFeature.SERVER_PENDING_REVIEW)
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     try {
-      val data = GiteaPullRequestReviewData(scope, reviewer, repo, pr.number, "intellij-reviewer")
+      val data = GiteaPullRequestReviewData(scope, reviewer, repo, pr.number, "intellij-reviewer", pendingOnServer = pendingOnServer)
       data.awaitState { true }
 
       data.addComment("probe/review-it.txt", Side.RIGHT, 2, head, "pending one", pending = true)
       data.addComment("probe/review-it.txt", Side.RIGHT, 3, head, "pending two", pending = true)
       var state = data.awaitState { it.hasPendingReview && it.threads.size == 2 }
-      assertEquals(0, state.reviews.count { it.state == "PENDING" }, "drafts stay local until submitted")
+      assertEquals(pendingOnServer, state.reviews.any { it.state == "PENDING" }, "on the server from 28.4 on, else local until submitted")
+      assertEquals(pendingOnServer, state.draftCount == 0)
+      assertEquals(0, dev.loadTimeline(repo, pr.number).count { it.type == "review" }, "no timeline entry before the review is submitted")
       assertTrue(state.threads.all { it.isPending })
 
       data.submitReview(GiteaReviewEvent.COMMENT, "looks fine", head)
@@ -98,6 +102,11 @@ class GiteaReviewIntegrationTest {
       data.addComment("probe/review-it.txt", Side.RIGHT, 1, head, "single", pending = false)
       state = data.awaitState { s -> s.threads.any { it.root.body == "single" } }
       assertFalse(state.hasPendingReview)
+
+      data.addComment("probe/review-it.txt", Side.RIGHT, 4, head, "to discard", pending = true)
+      data.awaitState { it.hasPendingReview }
+      data.deleteComment(data.awaitState { it.hasPendingReview }.threads.first { it.isPending }.id)
+      data.awaitState { !it.hasPendingReview }
 
       data.addComment("probe/review-it.txt", Side.RIGHT, 4, head, "to discard", pending = true)
       data.awaitState { it.hasPendingReview }

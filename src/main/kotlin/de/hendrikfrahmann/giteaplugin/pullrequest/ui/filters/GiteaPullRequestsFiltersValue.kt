@@ -17,12 +17,16 @@ data class GiteaPullRequestsFiltersValue(
   val milestone: String? = null,
   /** Draft (WIP) PRs: hide them or show only them. */
   val draft: DraftFilter? = null,
+  /** The current user's own reviews. Excludes [reviewer]: Gitea can't search for both. */
+  val review: ReviewFilter? = null,
 ) : ReviewListSearchValue {
 
   override val filterCount: Int
-    get() = listOf(state, author, assignee, reviewer, label, milestone, draft).count { it != null }
+    get() = listOf(state, author, assignee, reviewer, label, milestone, draft, review).count { it != null }
 
   enum class DraftFilter { HIDE, ONLY }
+
+  enum class ReviewFilter { REVIEWED_BY_ME }
 
   data class UserFilterValue(val login: @NlsSafe String, val fullName: @NlsSafe String?) {
     @get:NlsSafe
