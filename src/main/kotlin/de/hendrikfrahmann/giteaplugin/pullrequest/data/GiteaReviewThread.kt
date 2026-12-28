@@ -42,6 +42,8 @@ data class GiteaReviewThread(
   val id: Long get() = root.id
   val isResolved: Boolean get() = resolver != null
   val isPending: Boolean get() = root.isPending
+  /** Only in the IDE so far, see [GiteaDraftComment]. */
+  val isDraft: Boolean get() = comments.any { it.id < 0 }
 
   /**
    * Where the thread is in the current diff (0-based line), or `null` if it can't be placed – the commit or file is no
@@ -50,10 +52,12 @@ data class GiteaReviewThread(
    * A new-side [line] counts in the PR head of the review ([reviewCommitSha]). Gitea stores the line's blame commit as
    * [commitSha] – for an unchanged line an older commit of the base branch, which the PR's file history doesn't know
    * (verified on 28.1). So the review's head is tried first, then [commitSha], then the current [headSha].
+   * A draft's commit is always the head it was written on; if the PR doesn't have it anymore, the line is unknown.
    */
   fun mapToDiff(patch: GitTextFilePatchWithHistory, mergeBaseSha: String, headSha: String? = null): Pair<Side, Int>? {
     val candidates = when {
       side == Side.LEFT -> listOf(mergeBaseSha)
+      isDraft -> listOf(commitSha)
       else -> listOfNotNull(reviewCommitSha, commitSha, headSha).distinct()
     }
     return candidates.firstNotNullOfOrNull { fromCommit ->

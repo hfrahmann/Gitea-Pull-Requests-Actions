@@ -34,7 +34,13 @@ data class GiteaServerMetadata(val version: GiteaVersion) {
  * Features newer than [GiteaServerMetadata.MINIMUM_VERSION]. Add an entry when a feature needs an endpoint
  * that 28.0 lacks, and check it with [GiteaServerMetadata.supports].
  */
-enum class GiteaFeature(val since: GiteaVersion)
+enum class GiteaFeature(val since: GiteaVersion) {
+  /**
+   * Pending review comments can be stored on the server one by one. Before, each of them added a timeline entry
+   * (go-gitea/gitea#40260, backported with #40272).
+   */
+  SERVER_PENDING_REVIEW(GiteaVersion.parse("28.4.0")),
+}
 
 class GiteaUnsupportedServerException(val version: GiteaVersion, val preRelease: Boolean = false)
   : RuntimeException("Unsupported Gitea version $version") {

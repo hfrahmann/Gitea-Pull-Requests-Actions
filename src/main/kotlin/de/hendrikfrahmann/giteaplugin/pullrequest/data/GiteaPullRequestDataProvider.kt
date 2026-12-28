@@ -1,7 +1,9 @@
 package de.hendrikfrahmann.giteaplugin.pullrequest.data
 
+import com.intellij.diff.util.Side
 import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.project.Project
+import de.hendrikfrahmann.giteaplugin.api.GiteaFeature
 import de.hendrikfrahmann.giteaplugin.api.dto.GiteaBranchDTO
 import de.hendrikfrahmann.giteaplugin.api.dto.GiteaCombinedStatusDTO
 import de.hendrikfrahmann.giteaplugin.api.dto.GiteaPullRequestDTO
@@ -28,6 +30,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
@@ -88,7 +91,11 @@ class GiteaPullRequestDataProvider(
     .stateIn(cs, SharingStarted.Eagerly, null)
 
   private val reviewDataLazy = lazy {
-    GiteaPullRequestReviewData(cs, connection.api, repository, number, connection.currentUser?.login, connection.currentUser)
+    val key = GiteaPullRequestViewedState.key(connection.repo.repository.serverPath.toString(), repository.toString(), number)
+    GiteaPullRequestReviewData(cs, connection.api, repository, number, connection.currentUser?.login, connection.currentUser,
+                               draftStore = GiteaPendingReviewState.getInstance(project).store(connection.account.id, key),
+                               pendingOnServer = connection.serverMetadata.supports(GiteaFeature.SERVER_PENDING_REVIEW),
+                               locateDraft = ::locateDraft)
   }
 
   /** Reviews and inline threads, loaded on first use (diff, timeline). */
@@ -156,6 +163,20 @@ class GiteaPullRequestDataProvider(
       return 0
     }
     return optional("compare $mergeBase...$baseSha") { connection.api.countCommitsBetween(repository, mergeBase, baseSha) }
+  }
+
+  /** The line of a review comment draft in the current diff, `null` if its file, line or commit is gone. */
+  private suspend fun locateDraft(thread: GiteaReviewThread): GiteaDraftLocation? {
+    val comparison = changes.filterNotNull().first().await().comparison
+    val patch = comparison.changes.firstNotNullOfOrNull { change ->
+      comparison.patchesByChange[change]?.takeIf { thread.path == it.patch.afterName || thread.path == it.patch.beforeName }
+    } ?: return null
+    val (side, line) = thread.mapToDiff(patch, comparison.mergeBaseSha, comparison.headSha) ?: return null
+    val path = when (side) {
+      Side.LEFT -> patch.patch.beforeName
+      Side.RIGHT -> patch.patch.afterName
+    }
+    return path?.let { GiteaDraftLocation(it, side, line + 1) }
   }
 
   /** Extra information that the details can do without. */

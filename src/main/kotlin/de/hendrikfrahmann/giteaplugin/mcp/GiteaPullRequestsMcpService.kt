@@ -270,11 +270,14 @@ class GiteaPullRequestsMcpService(private val env: GiteaMcpEnvironment) {
       throw e
     }
     catch (e: Exception) {
-      throw GiteaMcpException("Submitting the review failed: ${e.message}. The inline comments are kept as pending review comments in " +
-                              "the IDE (see giteapr_list_pending_review_comments) – submit again without `comments`, don't send them twice.", e)
+      throw GiteaMcpException("Submitting the review failed: ${e.message}. The inline comments are kept as pending review comments " +
+                              "(see giteapr_list_pending_review_comments) – submit again without `comments`, don't send them twice.", e)
     }
     target.onPullRequestChanged(number)
-    return write(obj("number" to number, "event" to reviewEvent.name, "inlineComments" to pendingBefore + inline.size))
+    // drafts whose line isn't in the diff anymore are not sent
+    val kept = awaitState(reviewData).draftCount
+    return write(obj("number" to number, "event" to reviewEvent.name, "inlineComments" to pendingBefore + inline.size - kept,
+                     "keptOutdatedComments" to kept.takeIf { it > 0 }))
   }
 
   suspend fun addPendingReviewComment(repository: String?, number: Long, comment: GiteaMcpReviewComment): String {

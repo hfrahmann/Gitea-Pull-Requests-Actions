@@ -6,6 +6,7 @@ import com.intellij.openapi.diff.impl.patch.PatchReader
 import de.hendrikfrahmann.giteaplugin.api.GiteaJson
 import de.hendrikfrahmann.giteaplugin.api.dto.GiteaReviewCommentDTO
 import de.hendrikfrahmann.giteaplugin.api.dto.GiteaReviewDTO
+import de.hendrikfrahmann.giteaplugin.pullrequest.data.GiteaReviewComment
 import de.hendrikfrahmann.giteaplugin.pullrequest.data.GiteaReviewThread
 import de.hendrikfrahmann.giteaplugin.pullrequest.ui.diff.GiteaReviewThreadComponentFactory
 import git4idea.changes.GitFileHistory
@@ -98,5 +99,11 @@ class GiteaReviewThreadTest {
     assertEquals(Side.RIGHT to 3, thread(null).mapToDiff(withHistory, "base", headSha = "head"))
     // a commit the PR doesn't know and nothing to fall back to: outdated, not attached to some line
     assertNull(thread(null).mapToDiff(withHistory, "base"))
+
+    // a draft's commit is the head it was written on: no guess when it's gone (force push)
+    fun draft(commit: String) = GiteaReviewThread("src/Hello.kt", Side.RIGHT, 4, commit, -1, listOf(GiteaReviewComment(-1, null, "x", null, null, -1, true)),
+                                                  null, reviewCommitSha = commit)
+    assertEquals(Side.RIGHT to 3, draft("head").mapToDiff(withHistory, "base", headSha = "head"))
+    assertNull(draft("old").mapToDiff(withHistory, "base", headSha = "head"))
   }
 }
