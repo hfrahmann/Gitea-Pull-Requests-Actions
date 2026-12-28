@@ -1,7 +1,10 @@
 package de.hendrikfrahmann.giteaplugin.tasks
 
+import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.progress.runBlockingMaybeCancellable
 import com.intellij.openapi.util.text.StringUtil
+import com.intellij.platform.ide.progress.ModalTaskOwner
+import com.intellij.platform.ide.progress.runWithModalProgressBlocking
 import com.intellij.tasks.Comment
 import com.intellij.tasks.CustomTaskState
 import com.intellij.tasks.Task
@@ -26,16 +29,18 @@ import de.hendrikfrahmann.giteaplugin.authentication.accounts.getClient
 import de.hendrikfrahmann.giteaplugin.ui.action.GiteaWebUrls
 import de.hendrikfrahmann.giteaplugin.util.GiteaBundle
 import de.hendrikfrahmann.giteaplugin.util.GiteaIcons
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.job
+import java.io.IOException
 import java.util.Date
 import javax.swing.Icon
 
 /**
  * Issues of one Gitea repository as tasks. Authenticates with a Gitea **account** of the plugin (its token stays in
- * the plugin's credential store) instead of a password of its own, so [getPassword] is unused. The Tasks API is blocking
- * and called off the EDT; requests go through our [GiteaApi].
+ * the plugin's credential store) instead of a password of its own, so [getPassword] is unused. The Tasks API is blocking:
+ * mostly called off the EDT, but [setTaskState] on it (see [request]); requests go through our [GiteaApi].
  *
  * Task ids are `<repository name>-<number>` like GitHub's, so branch and changelist names stay readable.
  */
@@ -131,13 +136,27 @@ class GiteaTaskRepository : BaseRepository {
   private fun <T> request(block: suspend (GiteaApi, GiteaAccount, GiteaRepositoryPath) -> T): T {
     val account = account() ?: throw Exception(GiteaBundle.message("tasks.account.missing"))
     val repository = repositoryPath() ?: throw Exception(GiteaBundle.message("tasks.repository.missing"))
-    return runBlockingMaybeCancellable {
+    return runBlockingOnAnyThread {
       try {
         block(GiteaApiManager.getInstance().getClient(account), account, repository)
       }
       catch (e: GiteaHttpStatusError) {
         throw Exception(e.localizedMessage, e)
       }
+    }
+  }
+
+  /** The "Open Task" dialog calls [setTaskState] on the EDT, where only a modal progress may wait for a coroutine. */
+  private fun <T> runBlockingOnAnyThread(action: suspend () -> T): T {
+    if (!ApplicationManager.getApplication().isDispatchThread) {
+      return runBlockingMaybeCancellable { action() }
+    }
+    return try {
+      runWithModalProgressBlocking(ModalTaskOwner.guess(), GiteaBundle.message("tasks.request.progress")) { action() }
+    }
+    catch (e: CancellationException) {
+      // the dialog shows and logs every exception, and cancellations must not be logged
+      throw IOException(GiteaBundle.message("tasks.request.cancelled"), e)
     }
   }
 

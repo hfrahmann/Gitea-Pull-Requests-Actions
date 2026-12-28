@@ -57,7 +57,7 @@ val GiteaPullRequestDTO.hasConflicts: Boolean get() = state == "open" && !draft 
 data class GiteaPRBranchInfoDTO(
   /** Branch name. */
   val label: String? = null,
-  /** Branch name, or `refs/pull/N/head` when the head repo is gone. */
+  /** Branch name, or `refs/pull/N/head` when the head repo is gone or (since 29.0) hidden from the user. */
   val ref: String,
   val sha: String,
   val repoId: Long = 0,
