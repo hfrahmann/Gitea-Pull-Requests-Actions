@@ -106,10 +106,38 @@ class GiteaPullRequestCreateTest {
     assertNull(api.findOpenPullRequest(repo, "main", repo, "feature/x"))
   }
 
+  @Test
+  fun `existing PR - from a fork hidden from the user (Gitea 29)`() = runBlocking {
+    val fork = GiteaRepositoryPath("intellij-reviewer", "plugin-playground")
+    mock.enqueue(response(200, hiddenHeadPr(11, "open", "feature/x")))
+    assertEquals(11L, api.findOpenPullRequest(repo, "main", fork, "feature/x")?.number)
+    assertEquals("/api/v1/repos/intellij-dev/plugin-playground/pulls/main/intellij-reviewer%3Afeature%2Fx", mock.takeRequest().target)
+  }
+
+  @Test
+  fun `existing PR - a hidden head counts only if open and looked up in that fork`() = runBlocking {
+    val fork = GiteaRepositoryPath("intellij-reviewer", "plugin-playground")
+    // closed; the open one of the list may come from any hidden fork
+    mock.enqueue(response(200, hiddenHeadPr(11, "closed", "feature/x")))
+    mock.enqueue(response(200, "[${hiddenHeadPr(12, "open", "feature/x")}]"))
+    assertNull(api.findOpenPullRequest(repo, "main", fork, "feature/x"))
+
+    // Gitea looked at intellij-reviewer/plugin-playground, not at the renamed fork
+    mock.enqueue(response(200, hiddenHeadPr(11, "open", "feature/x")))
+    mock.enqueue(response(200, "[]"))
+    assertNull(api.findOpenPullRequest(repo, "main", GiteaRepositoryPath("intellij-reviewer", "renamed"), "feature/x"))
+  }
+
   private fun response(code: Int, body: String) = MockResponse.Builder().code(code).body(body).build()
 
   private fun pr(number: Long, state: String, head: String, headRepo: String) =
     """{"id":$number,"number":$number,"title":"PR $number","state":"$state",
        "head":{"ref":"$head","sha":"abc","repo":{"id":1,"name":"plugin-playground","full_name":"$headRepo"}},
+       "base":{"ref":"main","sha":"def"}}"""
+
+  /** As Gitea 29 sends the PR of a fork the user can't see. */
+  private fun hiddenHeadPr(number: Long, state: String, head: String) =
+    """{"id":$number,"number":$number,"title":"PR $number","state":"$state",
+       "head":{"label":"$head","ref":"refs/pull/$number/head","sha":"abc","repo_id":-1,"repo":null},
        "base":{"ref":"main","sha":"def"}}"""
 }

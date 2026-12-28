@@ -38,8 +38,8 @@ import kotlinx.coroutines.withContext
 import javax.swing.UIManager
 
 /**
- * "Gitea Pull Requests" tool window (not "Pull Requests" – that id belongs to the GitHub plugin). Available only while
- * the project has a Gitea remote; content lives in project services, so it survives hiding the tool window.
+ * "Gitea Pull Requests" tool window. Its id is global in the IDE, hence the plugin id as prefix. Available only while the
+ * project has a Gitea remote; content lives in project services, so it survives hiding the tool window.
  */
 class GiteaToolWindowFactory : ToolWindowFactory, DumbAware {
   // experimental platform API (isolated here, as GitLab does): keeps availability in sync with the remotes
@@ -53,7 +53,7 @@ class GiteaToolWindowFactory : ToolWindowFactory, DumbAware {
   override fun shouldBeAvailable(project: Project): Boolean = false
 
   companion object {
-    const val ID: String = "Gitea Pull Requests"
+    const val ID: String = "de.hendrikfrahmann.giteaplugin.PullRequests"
   }
 }
 
