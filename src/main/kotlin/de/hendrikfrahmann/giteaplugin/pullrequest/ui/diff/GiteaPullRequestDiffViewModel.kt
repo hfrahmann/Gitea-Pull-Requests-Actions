@@ -25,6 +25,7 @@ import de.hendrikfrahmann.giteaplugin.pullrequest.data.GiteaPullRequestDataProvi
 import de.hendrikfrahmann.giteaplugin.pullrequest.data.GiteaReviewThread
 import de.hendrikfrahmann.giteaplugin.pullrequest.ui.comment.GiteaCommentContext
 import de.hendrikfrahmann.giteaplugin.pullrequest.ui.comment.GiteaCommentEditorSupport
+import de.hendrikfrahmann.giteaplugin.pullrequest.ui.details.GiteaChangesSorting
 import de.hendrikfrahmann.giteaplugin.pullrequest.ui.details.GiteaPullRequestDiffUtil
 import de.hendrikfrahmann.giteaplugin.repository.GiteaProjectConnection
 import de.hendrikfrahmann.giteaplugin.repository.GiteaProjectSettings
@@ -91,7 +92,10 @@ class GiteaPullRequestDiffViewModel(
   /** Index of the thread the comment navigation is at, in [navigableThreads]. */
   private var navigationIndex = -1
 
-  private val delegate = PreLoadingCodeReviewAsyncDiffViewModelDelegate.create(loadedChanges) { changes, change: RefComparisonChange ->
+  private val delegate = PreLoadingCodeReviewAsyncDiffViewModelDelegate.create(
+    loadedChanges,
+    GiteaChangesSorting.sorterFlow(project),
+  ) { changes, change: RefComparisonChange ->
     GiteaPullRequestDiffChangeViewModel(this, project, changes, change)
   }
 

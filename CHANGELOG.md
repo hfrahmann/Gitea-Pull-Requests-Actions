@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - "window with id="Gitea Pull Requests" is already registered" error when another Gitea plugin is installed: the tool
   windows have their own, unique IDs now. If you moved them or assigned shortcuts to them, set that up again once.
+- Diff of a pull request: the files have the same order as in the changes tree, so *Next Difference* no longer skips files
+  when you start with the first one.
 - Error when the state of a Gitea issue is changed while opening it as a task (*Tools | Tasks & Contexts | Open Task*).
 - Paragraphs separated by an empty line in descriptions and comments are shown with space between them.
 - Gitea 29: an existing pull request from a fork that you have no access to is found again.
