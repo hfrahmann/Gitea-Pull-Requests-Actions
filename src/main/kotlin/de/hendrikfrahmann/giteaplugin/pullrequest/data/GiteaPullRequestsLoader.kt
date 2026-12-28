@@ -9,8 +9,10 @@ import de.hendrikfrahmann.giteaplugin.api.request.GiteaPullRequestListQuery
 import de.hendrikfrahmann.giteaplugin.api.request.loadPullRequestIssuesPage
 import de.hendrikfrahmann.giteaplugin.api.request.loadPullRequestsPage
 import de.hendrikfrahmann.giteaplugin.api.request.searchReviewRequestedPullRequestsPage
+import de.hendrikfrahmann.giteaplugin.api.request.searchReviewedPullRequestsPage
 import de.hendrikfrahmann.giteaplugin.pullrequest.ui.filters.GiteaPullRequestsFiltersValue
 import de.hendrikfrahmann.giteaplugin.pullrequest.ui.filters.GiteaPullRequestsFiltersValue.DraftFilter
+import de.hendrikfrahmann.giteaplugin.pullrequest.ui.filters.GiteaPullRequestsFiltersValue.ReviewFilter
 
 /**
  * Pages through the PRs of [repository] that match a filter. Gitea has no endpoint that supports every filter, so
@@ -23,6 +25,7 @@ import de.hendrikfrahmann.giteaplugin.pullrequest.ui.filters.GiteaPullRequestsFi
  * | assignee              | –        | ✔                    | –                      |
  * | label / milestone     | ids      | names                | names                  |
  * | review requested from | –        | –                    | only the current user  |
+ * | reviewed by           | –        | –                    | only the current user  |
  * | merged vs. closed     | –        | –                    | –                      |
  * | draft (WIP)           | –        | –                    | –                      |
  */
@@ -33,10 +36,11 @@ class GiteaPullRequestsLoader(
   private val currentUserLogin: String?,
   private val pageSize: Int = GiteaPagination.DEFAULT_PAGE_SIZE,
 ) {
-  enum class Source { PULLS, ISSUES, REVIEW_REQUESTED_SEARCH;
+  enum class Source { PULLS, ISSUES, REVIEW_REQUESTED_SEARCH, REVIEWED_SEARCH;
 
     companion object {
       fun choose(filter: GiteaPullRequestsFiltersValue, currentUserLogin: String?): Source = when {
+        filter.review == ReviewFilter.REVIEWED_BY_ME -> REVIEWED_SEARCH
         filter.reviewer != null && filter.reviewer.login.equals(currentUserLogin, ignoreCase = true) -> REVIEW_REQUESTED_SEARCH
         // reviewers are only in /pulls items, everything else is checked here
         filter.reviewer != null -> PULLS
@@ -53,7 +57,8 @@ class GiteaPullRequestsLoader(
     private var nextPage = 1
     private var loadedRaw = 0
 
-    var hasMore: Boolean = true
+    /** Nobody is logged in to have reviewed anything; Gitea would ignore the parameter and return every PR. */
+    var hasMore: Boolean = source != Source.REVIEWED_SEARCH || currentUserLogin != null
       private set
 
     /** The next matching PRs; loads further pages until something matches or nothing is left. Empty only at the end. */
@@ -83,6 +88,9 @@ class GiteaPullRequestsLoader(
             .map { list -> list.map(GiteaPullRequestShort::from) }
         Source.REVIEW_REQUESTED_SEARCH ->
           api.searchReviewRequestedPullRequestsPage(repository.owner, issueQuery(state, assignee = false), page, pageSize)
+            .map { list -> list.map(GiteaPullRequestShort::from) }
+        Source.REVIEWED_SEARCH ->
+          api.searchReviewedPullRequestsPage(repository.owner, issueQuery(state, assignee = false), page, pageSize)
             .map { list -> list.map(GiteaPullRequestShort::from) }
       }
     }

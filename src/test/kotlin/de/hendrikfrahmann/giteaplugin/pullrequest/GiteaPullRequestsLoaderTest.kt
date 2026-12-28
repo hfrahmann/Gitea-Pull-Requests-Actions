@@ -1,6 +1,8 @@
 package de.hendrikfrahmann.giteaplugin.pullrequest
 
+import com.intellij.openapi.util.JDOMUtil
 import com.intellij.util.ui.EmptyIcon
+import com.intellij.util.xmlb.XmlSerializer
 import de.hendrikfrahmann.giteaplugin.api.GiteaApi
 import de.hendrikfrahmann.giteaplugin.api.GiteaApiImpl
 import de.hendrikfrahmann.giteaplugin.api.GiteaCredentials
@@ -15,6 +17,7 @@ import de.hendrikfrahmann.giteaplugin.pullrequest.ui.filters.GiteaFiltersPanelFa
 import de.hendrikfrahmann.giteaplugin.pullrequest.ui.filters.GiteaPullRequestsFiltersHistoryModel
 import de.hendrikfrahmann.giteaplugin.pullrequest.ui.filters.GiteaPullRequestsFiltersValue
 import de.hendrikfrahmann.giteaplugin.pullrequest.ui.filters.GiteaPullRequestsFiltersValue.DraftFilter
+import de.hendrikfrahmann.giteaplugin.pullrequest.ui.filters.GiteaPullRequestsFiltersValue.ReviewFilter
 import de.hendrikfrahmann.giteaplugin.pullrequest.ui.filters.GiteaPullRequestsFiltersValue.UserFilterValue
 import de.hendrikfrahmann.giteaplugin.pullrequest.ui.filters.GiteaPullRequestsFiltersViewModel
 import de.hendrikfrahmann.giteaplugin.pullrequest.ui.filters.GiteaPullRequestsPersistentFiltersHistory
@@ -24,6 +27,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -46,6 +50,7 @@ class GiteaPullRequestsLoaderTest {
   private lateinit var api: GiteaApi
   private val repo = GiteaRepositoryPath("intellij-dev", "pr-list-playground")
   private val me = UserFilterValue("intellij-reviewer", "Reviewer")
+  private val reviewedByMe = GiteaPullRequestsFiltersValue(state = GiteaPullRequestState.OPEN, review = ReviewFilter.REVIEWED_BY_ME)
 
   @BeforeEach
   fun setUp() {
@@ -89,6 +94,7 @@ class GiteaPullRequestsLoaderTest {
     assertEquals(Source.ISSUES, Source.choose(GiteaPullRequestsFiltersValue(label = "bug"), me.login))
     assertEquals(Source.REVIEW_REQUESTED_SEARCH, Source.choose(GiteaPullRequestsFiltersValue(reviewer = UserFilterValue("Intellij-Reviewer", null)), me.login))
     assertEquals(Source.PULLS, Source.choose(GiteaPullRequestsFiltersValue(reviewer = UserFilterValue("someone", null), searchQuery = "x"), me.login))
+    assertEquals(Source.REVIEWED_SEARCH, Source.choose(reviewedByMe.copy(searchQuery = "avatar", assignee = me), me.login))
   }
 
   @Test
@@ -156,6 +162,32 @@ class GiteaPullRequestsLoaderTest {
   }
 
   @Test
+  fun `reviewed by me searches the owner and checks repository, assignee and merged here`() = runBlocking {
+    mock.enqueue(page("[${issue(9, "intellij-dev/other")},${issue(8)}]", 2))
+    assertEquals(listOf(8L), loader().createPager(reviewedByMe.copy(assignee = me)).loadMore().map { it.number })
+    val (path, params) = takeQuery()
+    assertEquals("/api/v1/repos/issues/search", path)
+    assertEquals(mapOf("type" to "pulls", "reviewed" to "true", "owner" to "intellij-dev", "state" to "open", "page" to "1", "limit" to "2"), params)
+
+    mock.enqueue(page("[${issue(8)}]", 1))
+    assertTrue(loader().createPager(reviewedByMe.copy(assignee = UserFilterValue("someone", null))).loadMore().isEmpty())
+    takeQuery()
+
+    mock.enqueue(page("[${issue(7, state = "closed", merged = true)},${issue(6, state = "closed")}]", 2))
+    val merged = loader().createPager(reviewedByMe.copy(state = GiteaPullRequestState.MERGED)).loadMore()
+    assertEquals(listOf(7L), merged.map { it.number })
+    assertEquals("closed", takeQuery().second["state"])
+  }
+
+  @Test
+  fun `a stored reviewed by me filter finds nothing without a login`() = runBlocking {
+    val pager = GiteaPullRequestsLoader(api, repo, currentUserLogin = null).createPager(reviewedByMe)
+    assertTrue(pager.loadMore().isEmpty())
+    assertFalse(pager.hasMore)
+    assertEquals(0, mock.requestCount, "Gitea ignores `reviewed` for anonymous requests and would return every PR")
+  }
+
+  @Test
   fun `another reviewer is filtered on pulls items, with title search`() = runBlocking {
     val other = """[{"id":5,"login":"someone"}]"""
     mock.enqueue(page("[${pr(3, reviewers = other, title = "Fix Avatar")},${pr(2, reviewers = other)},${pr(1)}]", 3))
@@ -181,14 +213,24 @@ class GiteaPullRequestsLoaderTest {
   @Test
   fun `filter history survives xml beans`() {
     val value = GiteaPullRequestsFiltersValue("avatar", GiteaPullRequestState.MERGED, me, UserFilterValue("a", null), me, "bug", "v1.0",
-                                              DraftFilter.HIDE)
+                                              DraftFilter.HIDE, ReviewFilter.REVIEWED_BY_ME)
     val history = GiteaPullRequestsPersistentFiltersHistory()
     history.lastFilter = value
     history.history = listOf(value, GiteaPullRequestsFiltersValue.EMPTY)
     val copy = GiteaPullRequestsPersistentFiltersHistory().apply { loadState(history.state) }
     assertEquals(value, copy.lastFilter)
     assertEquals(listOf(value, GiteaPullRequestsFiltersValue.EMPTY), copy.history)
-    assertEquals(7, value.filterCount)
+    assertEquals(8, value.filterCount)
+  }
+
+  @Test
+  fun `filters stored before the review filter still load`() {
+    val old = JDOMUtil.load("""<filter><option name="state" value="OPEN" /><option name="reviewer" value="a" /></filter>""")
+    val value = XmlSerializer.deserialize(old, GiteaPullRequestsPersistentFiltersHistory.FilterBean::class.java).toValue()
+    assertEquals(GiteaPullRequestsFiltersValue(state = GiteaPullRequestState.OPEN, reviewer = UserFilterValue("a", null)), value)
+
+    val stored = XmlSerializer.serialize(GiteaPullRequestsPersistentFiltersHistory.FilterBean.of(reviewedByMe))
+    assertEquals(reviewedByMe, XmlSerializer.deserialize(stored, GiteaPullRequestsPersistentFiltersHistory.FilterBean::class.java).toValue())
   }
 
   @Test
@@ -196,6 +238,39 @@ class GiteaPullRequestsLoaderTest {
     assertEquals(""""avatar" author:"intellij-dev" label:"bug" draft:"Hide drafts" """,
                  GiteaFiltersPanelFactory.shortText(GiteaPullRequestsFiltersValue("avatar", author = UserFilterValue("intellij-dev", null), label = "bug",
                                                                                    draft = DraftFilter.HIDE)))
+    assertEquals("""state:"Open" review:"Reviewed by me" """, GiteaFiltersPanelFactory.shortText(reviewedByMe))
+  }
+
+  @Test
+  fun `reviewed by me needs a login and excludes a reviewer`() = runBlocking {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    try {
+      fun filterVm(user: GiteaUserDTO?) = GiteaPullRequestsFiltersViewModel(
+        scope, GiteaPullRequestsFiltersHistoryModel(GiteaPullRequestsPersistentFiltersHistory()), user, { _, _ -> EmptyIcon.ICON_16 },
+        loadUsers = { emptyList() }, labelsBatches = { emptyFlow() }, milestonesBatches = { emptyFlow() },
+      )
+      assertTrue(filterVm(null).quickFilters.none { it.filter.review != null })
+      val vm = filterVm(GiteaUserDTO(4, "intellij-reviewer"))
+      assertEquals(1, vm.quickFilters.count { it.filter == reviewedByMe })
+
+      // the drop-down states and the search state follow each other asynchronously
+      suspend fun awaitFilters(reviewer: UserFilterValue?, review: ReviewFilter?) = withTimeout(5000) {
+        val expected = GiteaPullRequestsFiltersValue(state = GiteaPullRequestState.OPEN, reviewer = reviewer, review = review)
+        combine(vm.searchState, vm.reviewerFilterState, vm.reviewFilterState, ::Triple).first { it == Triple(expected, reviewer, review) }
+      }
+      awaitFilters(null, null)
+      vm.reviewerFilterState.value = me
+      awaitFilters(me, null)
+      vm.reviewFilterState.value = ReviewFilter.REVIEWED_BY_ME
+      awaitFilters(null, ReviewFilter.REVIEWED_BY_ME)
+      vm.reviewerFilterState.value = me
+      awaitFilters(me, null)
+      vm.searchState.value = reviewedByMe
+      awaitFilters(null, ReviewFilter.REVIEWED_BY_ME)
+    }
+    finally {
+      scope.cancel()
+    }
   }
 
   @Test

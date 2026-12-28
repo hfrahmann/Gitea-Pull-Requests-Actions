@@ -12,6 +12,7 @@ import com.intellij.util.xmlb.annotations.Tag
 import com.intellij.util.xmlb.annotations.XCollection
 import de.hendrikfrahmann.giteaplugin.pullrequest.data.GiteaPullRequestState
 import de.hendrikfrahmann.giteaplugin.pullrequest.ui.filters.GiteaPullRequestsFiltersValue.DraftFilter
+import de.hendrikfrahmann.giteaplugin.pullrequest.ui.filters.GiteaPullRequestsFiltersValue.ReviewFilter
 import de.hendrikfrahmann.giteaplugin.pullrequest.ui.filters.GiteaPullRequestsFiltersValue.UserFilterValue
 
 /** Last filter and search history of the PR list, per project (workspace file). */
@@ -38,6 +39,7 @@ class GiteaPullRequestsPersistentFiltersHistory : PersistentStateComponent<Gitea
     var label: String? = null
     var milestone: String? = null
     var draft: String? = null
+    var review: String? = null
 
     fun toValue(): GiteaPullRequestsFiltersValue = GiteaPullRequestsFiltersValue(
       searchQuery = query,
@@ -48,6 +50,7 @@ class GiteaPullRequestsPersistentFiltersHistory : PersistentStateComponent<Gitea
       label = label,
       milestone = milestone,
       draft = draft?.let { runCatching { DraftFilter.valueOf(it) }.getOrNull() },
+      review = review?.let { runCatching { ReviewFilter.valueOf(it) }.getOrNull() },
     )
 
     companion object {
@@ -63,6 +66,7 @@ class GiteaPullRequestsPersistentFiltersHistory : PersistentStateComponent<Gitea
         label = value.label
         milestone = value.milestone
         draft = value.draft?.name
+        review = value.review?.name
       }
     }
   }

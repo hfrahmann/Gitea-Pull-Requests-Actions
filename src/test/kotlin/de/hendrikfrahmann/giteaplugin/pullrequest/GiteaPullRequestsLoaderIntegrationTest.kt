@@ -5,12 +5,16 @@ import de.hendrikfrahmann.giteaplugin.api.GiteaApiImpl
 import de.hendrikfrahmann.giteaplugin.api.GiteaCredentials
 import de.hendrikfrahmann.giteaplugin.api.GiteaRepositoryPath
 import de.hendrikfrahmann.giteaplugin.api.GiteaServerPath
+import de.hendrikfrahmann.giteaplugin.api.request.GiteaCreateReviewRequest
+import de.hendrikfrahmann.giteaplugin.api.request.GiteaReviewEvent
+import de.hendrikfrahmann.giteaplugin.api.request.createReview
 import de.hendrikfrahmann.giteaplugin.api.request.getPullRequest
 import de.hendrikfrahmann.giteaplugin.api.request.loadServerMetadata
 import de.hendrikfrahmann.giteaplugin.pullrequest.data.GiteaPullRequestShort
 import de.hendrikfrahmann.giteaplugin.pullrequest.data.GiteaPullRequestState
 import de.hendrikfrahmann.giteaplugin.pullrequest.data.GiteaPullRequestsLoader
 import de.hendrikfrahmann.giteaplugin.pullrequest.ui.filters.GiteaPullRequestsFiltersValue
+import de.hendrikfrahmann.giteaplugin.pullrequest.ui.filters.GiteaPullRequestsFiltersValue.ReviewFilter
 import de.hendrikfrahmann.giteaplugin.pullrequest.ui.filters.GiteaPullRequestsFiltersValue.UserFilterValue
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -75,5 +79,21 @@ class GiteaPullRequestsLoaderIntegrationTest {
 
     val avatar = loader.loadAll(GiteaPullRequestsFiltersValue(searchQuery = "avatar", author = me))
     assertTrue(avatar.isNotEmpty() && avatar.all { "avatar" in it.title && it.author?.login == "intellij-reviewer" })
+  }
+
+  @Test
+  fun `reviewed by me`() = runBlocking {
+    val loader = loader("INTELLIJ_REVIEWER_TOKEN", "intellij-reviewer")
+    val filter = GiteaPullRequestsFiltersValue(state = GiteaPullRequestState.OPEN, review = ReviewFilter.REVIEWED_BY_ME)
+    val author = UserFilterValue("intellij-dev", null)
+    val open = loader.loadAll(GiteaPullRequestsFiltersValue(state = GiteaPullRequestState.OPEN, author = author))
+    val before = loader.loadAll(filter).map { it.number }
+    val pr = open.firstOrNull { it.number !in before }
+    assumeTrue(pr != null, "every open PR is reviewed already")
+
+    api.createReview(repo, pr!!.number, GiteaCreateReviewRequest(GiteaReviewEvent.COMMENT, "seen"))
+    val reviewed = loader.loadAll(filter)
+    assertEquals(before.toSet() + pr.number, reviewed.map { it.number }.toSet())
+    assertTrue(reviewed.none { it.author?.login == "intellij-reviewer" }, "Gitea leaves out one's own PRs")
   }
 }
