@@ -7,7 +7,11 @@ import com.intellij.notification.NotificationGroupManager
 import com.intellij.notification.NotificationType
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
+import com.intellij.openapi.application.EDT
+import com.intellij.openapi.application.ModalityState
+import com.intellij.openapi.application.asContextElement
 import com.intellij.openapi.components.serviceIfCreated
+import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.ui.ComponentValidator
 import com.intellij.openapi.ui.ValidationInfo
@@ -27,6 +31,7 @@ import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
 import de.hendrikfrahmann.giteaplugin.api.request.GiteaReviewEvent
 import de.hendrikfrahmann.giteaplugin.notification.GiteaNotificationIds
+import de.hendrikfrahmann.giteaplugin.pullrequest.data.GiteaDraftComment
 import de.hendrikfrahmann.giteaplugin.pullrequest.data.GiteaPullRequestReviewState
 import de.hendrikfrahmann.giteaplugin.pullrequest.review.GiteaCurrentBranchPullRequestService
 import de.hendrikfrahmann.giteaplugin.pullrequest.ui.diff.GiteaPullRequestDiffViewModel
@@ -36,6 +41,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jetbrains.annotations.Nls
 import java.awt.BorderLayout
 import java.awt.FlowLayout
@@ -83,7 +89,12 @@ class GiteaSubmitReviewAction : DumbAwareAction() {
 private fun pendingCommentCount(state: GiteaPullRequestReviewState?): Int =
   state?.threads?.filter { it.isPending }?.sumOf { it.comments.size } ?: 0
 
-/** Title with the number of pending comments, discard and close buttons, the review text and the three verdicts. */
+private val LOG = logger<GiteaSubmitReviewAction>()
+
+/**
+ * Title with the number of pending comments, discard and close buttons, the review text and the three verdicts; above
+ * those the pending comments that won't be sent because their line isn't in the diff anymore.
+ */
 private class SubmitReviewPopup(vm: GiteaPullRequestDiffViewModel) {
   private val reviewData = vm.reviewData
   private val state = reviewData.state.value?.getOrNull()
@@ -104,12 +115,20 @@ private class SubmitReviewPopup(vm: GiteaPullRequestDiffViewModel) {
   }
   private lateinit var popup: JBPopup
 
+  /** Filled by [showUnplaceable]; EDT only. */
+  private val unplaceablePanel = JPanel(BorderLayout(0, JBUI.scale(BUTTON_GAP))).apply { isOpaque = false }
+  private var unplaceableCount = 0
+
   fun create(): JBPopup {
     val panel = JPanel(BorderLayout(0, JBUI.scale(GAP))).apply {
       border = JBUI.Borders.empty(INSET)
       add(header(), BorderLayout.NORTH)
       add(JBScrollPane(textArea), BorderLayout.CENTER)
-      add(verdictButtons(), BorderLayout.SOUTH)
+      add(JPanel(BorderLayout(0, JBUI.scale(GAP))).apply {
+        isOpaque = false
+        add(unplaceablePanel, BorderLayout.CENTER)
+        add(verdictButtons(), BorderLayout.SOUTH)
+      }, BorderLayout.SOUTH)
     }
     popup = JBPopupFactory.getInstance().createComponentPopupBuilder(panel, textArea)
       .setRequestFocus(true)
@@ -117,7 +136,48 @@ private class SubmitReviewPopup(vm: GiteaPullRequestDiffViewModel) {
       .setResizable(true)
       .setCancelOnClickOutside(true)
       .createPopup()
+    if ((state?.draftCount ?: 0) > 0) {
+      loadUnplaceable(ModalityState.current())
+    }
     return popup
+  }
+
+  @Suppress("TooGenericExceptionCaught") // whatever failed, the popup works without the hint
+  private fun loadUnplaceable(modality: ModalityState) {
+    cs.launch {
+      val drafts = try {
+        reviewData.unplaceableDrafts(pullRequest?.head?.sha)
+      }
+      catch (e: CancellationException) {
+        throw e
+      }
+      catch (e: Exception) {
+        // submitting needs the changes too and shows the error
+        LOG.info("Could not check the pending comments", e)
+        return@launch
+      }
+      withContext(Dispatchers.EDT + modality.asContextElement()) {
+        if (drafts.isNotEmpty() && !popup.isDisposed) {
+          showUnplaceable(drafts)
+        }
+      }
+    }
+  }
+
+  /** Their text can be copied from here; "Discard" removes them. */
+  private fun showUnplaceable(drafts: List<GiteaDraftComment>) {
+    unplaceableCount = drafts.size
+    val text = JBTextArea(drafts.joinToString("\n\n") { "${it.path}:${it.line}\n${it.body}" }).apply {
+      isEditable = false
+      lineWrap = true
+      wrapStyleWord = true
+      rows = lineCount.coerceAtMost(TEXT_ROWS)
+      columns = TEXT_COLUMNS
+    }
+    unplaceablePanel.add(JBLabel(GiteaBundle.message("review.submit.unplaceable", drafts.size), AllIcons.General.Warning, JBLabel.LEADING),
+                         BorderLayout.NORTH)
+    unplaceablePanel.add(JBScrollPane(text), BorderLayout.CENTER)
+    popup.pack(true, true)
   }
 
   private fun header(): JComponent = JPanel(BorderLayout()).apply {
@@ -186,7 +246,7 @@ private class SubmitReviewPopup(vm: GiteaPullRequestDiffViewModel) {
     }
     return when (event) {
       GiteaReviewEvent.REQUEST_CHANGES -> GiteaBundle.message("review.submit.request.changes.text.required")
-      GiteaReviewEvent.COMMENT -> GiteaBundle.message("review.submit.comment.text.required").takeIf { pendingCommentCount(state) == 0 }
+      GiteaReviewEvent.COMMENT -> GiteaBundle.message("review.submit.comment.text.required").takeIf { pendingCommentCount(state) <= unplaceableCount }
       else -> null
     }
   }

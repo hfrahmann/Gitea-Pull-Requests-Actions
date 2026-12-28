@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Error when the state of a Gitea issue is changed while opening it as a task (*Tools | Tasks & Contexts | Open Task*).
 - Paragraphs separated by an empty line in descriptions and comments are shown with space between them.
 - Gitea 29: an existing pull request from a fork that you have no access to is found again.
+- Pending review comments are no longer lost when the IDE or project is closed or the account is switched. With Gitea 28.4
+  or newer they are also stored as a pending review on the server, as in the web UI.
 
 ## [1.1.1] - 2026-12-18
 

@@ -18,6 +18,7 @@ import de.hendrikfrahmann.giteaplugin.api.request.loadReviewComments
 import de.hendrikfrahmann.giteaplugin.api.request.replyToReviewComment
 import de.hendrikfrahmann.giteaplugin.api.request.setReviewThreadResolved
 import de.hendrikfrahmann.giteaplugin.api.request.submitReview
+import de.hendrikfrahmann.giteaplugin.util.GiteaBundle
 import de.hendrikfrahmann.giteaplugin.util.childScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -40,7 +41,7 @@ private val LOG = logger<GiteaPullRequestReviewData>()
 data class GiteaPullRequestReviewState(
   val reviews: List<GiteaReviewDTO>,
   val threads: List<GiteaReviewThread>,
-  /** The current user's unsubmitted review on the server (e.g. started in the web UI); its comments are in [threads] with `isPending`. */
+  /** The current user's unsubmitted review on the server (from here or the web UI); its comments are in [threads] with `isPending`. */
   val pendingReview: GiteaReviewDTO?,
   /** Number of the plugin's local draft comments (also in [threads], pending, with negative ids). */
   val draftCount: Int = 0,
@@ -53,9 +54,11 @@ data class GiteaPullRequestReviewState(
  * Loads and changes the review data of PR [number]. Every change reloads the state, so the UI shows what the server has
  * (Gitea assigns ids, joins pending comments, …). Errors of changes are rethrown to the caller (the UI shows them).
  *
- * Review comments ("Start review") are kept as local drafts until the review is submitted, then sent in one
- * `POST …/reviews`: Gitea (28.1) adds a "reviewed" timeline entry for every such call, also for `event=PENDING`, and its
- * web UI shows all of the review's comments under each entry – adding drafts one by one on the server repeated them.
+ * Review comments ("Start review") are local drafts first, kept in [draftStore] so they survive a restart. With
+ * [pendingOnServer] they go to the user's pending review on Gitea right away and the draft is dropped once Gitea has the
+ * comment. Otherwise they are sent in one `POST …/reviews` with the submitted review: before 28.4 Gitea adds a "reviewed"
+ * timeline entry for every such call, also for `event=PENDING`, and its web UI shows all of the review's comments under
+ * each entry.
  */
 class GiteaPullRequestReviewData(
   parentCs: CoroutineScope,
@@ -66,15 +69,28 @@ class GiteaPullRequestReviewData(
   private val currentUserLogin: String?,
   /** Author shown on drafts (avatar); falls back to [currentUserLogin]. */
   currentUser: GiteaUserDTO? = null,
+  private val draftStore: GiteaDraftStore = GiteaDraftStore.InMemory(),
+  /** The server supports [de.hendrikfrahmann.giteaplugin.api.GiteaFeature.SERVER_PENDING_REVIEW]. */
+  private val pendingOnServer: Boolean = false,
+  /** Finds the place of a draft from an older PR head in the current diff, `null` if there is none; without it drafts are sent as they are. */
+  private val locateDraft: (suspend (GiteaReviewThread) -> GiteaDraftLocation?)? = null,
 ) {
   private val cs = parentCs.childScope()
+
+  /** Guards the state below. */
   private val mutex = Mutex()
+
+  /** Held during a change including its reload, so a draft isn't edited or sent again while it is on its way. */
+  private val changeMutex = Mutex()
   private val draftAuthor = currentUser ?: currentUserLogin?.let { GiteaUserDTO(0, it) }
 
   /** Last loaded server state, without drafts. */
   private var serverState: Result<GiteaPullRequestReviewState>? = null
-  private var drafts: List<Draft> = emptyList()
-  private var nextDraftId = -1L
+  private var drafts: List<GiteaDraftComment> = draftStore.load()
+  private var nextDraftId = minOf(0L, drafts.minOfOrNull { it.id } ?: 0L) - 1
+
+  /** Drafts that were sent, by draft id – with an error or without an answer Gitea may have them nevertheless. */
+  private val sentDrafts = HashMap<Long, SentDraft>()
 
   private val _state = MutableStateFlow<Result<GiteaPullRequestReviewState>?>(null)
   val state: StateFlow<Result<GiteaPullRequestReviewState>?> = _state.asStateFlow()
@@ -88,79 +104,142 @@ class GiteaPullRequestReviewData(
   }
 
   /**
-   * New inline comment on [path] at 1-based [line] of [side] in the diff of [commitSha]. [pending] keeps it as a local
-   * draft of the user's review (sent with [submitReview]), otherwise it's posted right away as a single comment.
+   * New inline comment on [path] at 1-based [line] of [side] in the diff of [commitSha]. [pending] adds it to the user's
+   * review (sent with [submitReview]), otherwise it's posted right away as a single comment. A pending comment that can't
+   * be sent now stays a local draft without an error: the field would keep the text, and it would be added twice.
    */
   suspend fun addComment(path: String, side: Side, line: Int, commitSha: String, body: String, pending: Boolean) {
-    if (pending) {
-      changeDrafts { it + Draft(nextDraftId--, path, side, line, commitSha, body, Date()) }
+    if (!pending) {
+      val comment = newComment(path, side, line, body)
+      change { api.createReview(repository, number, GiteaCreateReviewRequest(GiteaReviewEvent.COMMENT, "", commitSha, listOf(comment))) }
       return
     }
-    val comment = newComment(path, side, line, body)
-    change { api.createReview(repository, number, GiteaCreateReviewRequest(GiteaReviewEvent.COMMENT, "", commitSha, listOf(comment))) }
+    val draft = mutex.withLock {
+      GiteaDraftComment(nextDraftId--, path, side, line, commitSha, body, Date()).also {
+        setDrafts(drafts + it)
+        publish()
+      }
+    }
+    if (!pendingOnServer) {
+      return
+    }
+    try {
+      change {
+        // discarded or submitted meanwhile
+        if (mutex.withLock { drafts.any { it.id == draft.id } }) {
+          sendPending(commitSha, listOf(draft))
+        }
+      }
+    }
+    catch (e: CancellationException) {
+      throw e
+    }
+    catch (e: Exception) {
+      LOG.info("Could not add a pending comment to #$number on the server, it stays a local draft", e)
+    }
   }
 
   suspend fun reply(thread: GiteaReviewThread, body: String) = change { api.replyToReviewComment(repository, number, thread.id, body) }
 
-  suspend fun editComment(commentId: Long, body: String) {
-    if (isDraft(commentId)) {
-      changeDrafts { drafts ->
-        drafts.map {
-          if (it.id == commentId) {
-            it.copy(body = body, updatedAt = Date())
-          }
-          else {
-            it
-          }
-        }
-      }
-      return
-    }
-    change { api.editComment(repository, commentId, body) }
-  }
+  suspend fun editComment(commentId: Long, body: String) =
+    changeComment(commentId,
+                  onDraft = { it.copy(body = body, updatedAt = Date()) },
+                  onServer = { api.editComment(repository, it, body) })
 
-  suspend fun deleteComment(commentId: Long) {
-    if (isDraft(commentId)) {
-      changeDrafts { drafts -> drafts.filter { it.id != commentId } }
-      return
-    }
-    change { api.deleteComment(repository, commentId) }
-  }
+  suspend fun deleteComment(commentId: Long) =
+    changeComment(commentId,
+                  onDraft = { null },
+                  onServer = { id ->
+                    // a pending review without a text and comments would be left over
+                    val emptied = serverState?.getOrNull()?.takeIf { it.isOnlyPendingComment(id) }?.pendingReview
+                    when (emptied) {
+                      null -> api.deleteComment(repository, id)
+                      else -> api.deleteReview(repository, number, emptied.id)
+                    }
+                  })
 
   suspend fun setResolved(thread: GiteaReviewThread, resolved: Boolean) = change { api.setReviewThreadResolved(repository, thread.id, resolved) }
 
   /**
-   * Submits the review in one request: the drafts are created with it (Gitea adds them to a server pending review first,
-   * so that one is submitted with them); without drafts the server pending review is submitted, or – without one – a
-   * review with just a body is created (e.g. a plain approval). The drafts are kept if the request fails.
+   * Submits the review: the drafts and the server pending review together; without both a review with just a body is
+   * created (e.g. a plain approval). Drafts are kept if the request fails, and those without a place in the current diff
+   * ([unplaceableDrafts]) always.
    */
   suspend fun submitReview(event: GiteaReviewEvent, body: String, headSha: String?) = change {
-    val submitted = mutex.withLock { drafts }
+    val placed = placeDrafts(headSha)
+    val sendable = placed.sendable
     val pending = serverState?.getOrNull()?.pendingReview
-    when {
-      submitted.isNotEmpty() -> {
-        // positions count in the version they were made on; drafts of an older head go with the newest one's commit
-        val commitSha = submitted.last().commitSha
-        val comments = submitted.map { newComment(it.path, it.side, it.line, it.body) }
-        api.createReview(repository, number, GiteaCreateReviewRequest(event, body, commitSha, comments))
-      }
-      pending != null -> api.submitReview(repository, number, pending.id, event, body)
-      else -> api.createReview(repository, number, GiteaCreateReviewRequest(event, body, headSha))
+    val hasContent = body.isNotBlank() || sendable.isNotEmpty() || pending != null
+    // without drafts Gitea decides
+    if (event == GiteaReviewEvent.COMMENT && !hasContent && placed.unplaceable.isNotEmpty()) {
+      error(GiteaBundle.message("review.submit.comment.text.required"))
     }
-    mutex.withLock {
-      val ids = submitted.mapTo(HashSet()) { it.id }
-      drafts = drafts.filter { it.id !in ids }
+    when {
+      pendingOnServer -> {
+        val sent = sendable.groupBy { it.commitSha }.map { (commitSha, group) -> sendPending(commitSha, group) }
+        submitPending(sent.lastOrNull()?.id ?: pending?.id, event, body, headSha)
+      }
+      // Gitea adds the comments to a server pending review first, so that one is submitted with them
+      sendable.isNotEmpty() -> send(sendable, event, body, sendable.last().commitSha)
+      else -> submitPending(pending?.id, event, body, headSha)
     }
   }
 
-  suspend fun discardPendingReview() {
-    changeDrafts { emptyList() }
-    change { serverState?.getOrNull()?.pendingReview?.let { api.deleteReview(repository, number, it.id) } }
+  /** Drafts whose line isn't in the diff of [headSha] anymore (force push, line removed): [submitReview] doesn't send them. */
+  suspend fun unplaceableDrafts(headSha: String?): List<GiteaDraftComment> = placeDrafts(headSha).unplaceable
+
+  suspend fun discardPendingReview() = change {
+    mutex.withLock {
+      setDrafts(emptyList())
+      publish()
+    }
+    serverState?.getOrNull()?.pendingReview?.let { api.deleteReview(repository, number, it.id) }
+  }
+
+  private suspend fun submitPending(reviewId: Long?, event: GiteaReviewEvent, body: String, headSha: String?) {
+    when (reviewId) {
+      null -> api.createReview(repository, number, GiteaCreateReviewRequest(event, body, headSha))
+      else -> api.submitReview(repository, number, reviewId, event, body)
+    }
+  }
+
+  /** Adds [comments] to the user's pending review on the server; Gitea overwrites its text, so that is sent again. */
+  private suspend fun sendPending(commitSha: String, comments: List<GiteaDraftComment>): GiteaReviewDTO =
+    send(comments, GiteaReviewEvent.PENDING, serverState?.getOrNull()?.pendingReview?.body.orEmpty(), commitSha)
+
+  /** The drafts are dropped when Gitea answers; after an error [dropArrivedDrafts] finds out which ones it has. */
+  private suspend fun send(comments: List<GiteaDraftComment>, event: GiteaReviewEvent, body: String, commitSha: String): GiteaReviewDTO {
+    val ids = comments.mapTo(HashSet()) { it.id }
+    mutex.withLock {
+      val known = serverState?.getOrNull()?.ownComments().orEmpty().mapTo(HashSet()) { (_, comment) -> comment.id }
+      val current = drafts.associateBy { it.id }
+      comments.forEach { sentDrafts[it.id] = SentDraft(it, current[it.id], known) }
+    }
+    val newComments = comments.map { newComment(it.path, it.side, it.line, it.body) }
+    val review = api.createReview(repository, number, GiteaCreateReviewRequest(event, body, commitSha, newComments))
+    mutex.withLock { setDrafts(drafts.filter { it.id !in ids }) }
+    return review
+  }
+
+  /** Lines count in the version they were written on: drafts of an older head move to their line in the current diff. */
+  private suspend fun placeDrafts(headSha: String?): PlacedDrafts {
+    val all = mutex.withLock { drafts }
+    val locate = locateDraft
+    if (locate == null || headSha == null) {
+      return PlacedDrafts(all, emptyList())
+    }
+    val placed = all.associateWith { draft ->
+      when (draft.commitSha) {
+        headSha -> draft
+        else -> locate(draft.toThread(DRAFT_REVIEW_ID))?.let { draft.copy(path = it.path, side = it.side, line = it.line, commitSha = headSha) }
+      }
+    }
+    return PlacedDrafts(placed.values.filterNotNull(), placed.filterValues { it == null }.keys.toList())
   }
 
   private suspend fun load() = mutex.withLock {
     serverState = try {
-      Result.success(loadState())
+      Result.success(loadState().also(::dropArrivedDrafts))
     }
     catch (e: CancellationException) {
       throw e
@@ -177,6 +256,22 @@ class GiteaPullRequestReviewData(
     publish()
   }
 
+  /** Drops drafts that Gitea has although sending them seemed to fail; drafts edited since then stay. Call with [mutex] held. */
+  private fun dropArrivedDrafts(state: GiteaPullRequestReviewState) {
+    val waiting = drafts.filter { draft -> sentDrafts[draft.id]?.let { it.original == draft } == true }
+    if (waiting.isEmpty()) {
+      return
+    }
+    val taken = HashSet<Long>()
+    val arrived = waiting.filter { draft ->
+      val commentId = state.findSent(sentDrafts.getValue(draft.id), taken)
+      commentId != null && taken.add(commentId)
+    }.mapTo(HashSet()) { it.id }
+    if (arrived.isNotEmpty()) {
+      setDrafts(drafts.filter { it.id !in arrived })
+    }
+  }
+
   /** Server state plus the drafts as pending threads; call with [mutex] held. */
   private fun publish() {
     val server = serverState ?: return
@@ -186,20 +281,52 @@ class GiteaPullRequestReviewData(
       }
       else {
         val reviewId = state.pendingReview?.id ?: DRAFT_REVIEW_ID
-        val draftThreads = drafts.map { draft ->
-          GiteaReviewThread(path = draft.path, side = draft.side, line = draft.line, commitSha = draft.commitSha, reviewId = reviewId,
-                            comments = listOf(GiteaReviewComment(draft.id, draftAuthor, draft.body, draft.createdAt, draft.updatedAt, reviewId, true)),
-                            resolver = null, reviewCommitSha = draft.commitSha)
-        }
-        val threads = (state.threads + draftThreads).sortedWith(compareBy({ it.path }, { it.line }, { it.root.createdAt }))
+        val threads = (state.threads + drafts.map { it.toThread(reviewId) }).sortedWith(compareBy({ it.path }, { it.line }, { it.root.createdAt }))
         state.copy(threads = threads, draftCount = drafts.size)
       }
     }
   }
 
-  private suspend fun changeDrafts(transform: (List<Draft>) -> List<Draft>) = mutex.withLock {
-    drafts = transform(drafts)
-    publish()
+  private fun GiteaDraftComment.toThread(reviewId: Long) =
+    GiteaReviewThread(path = path, side = side, line = line, commitSha = commitSha, reviewId = reviewId,
+                      comments = listOf(GiteaReviewComment(id, draftAuthor, body, createdAt, updatedAt, reviewId, true)),
+                      resolver = null, reviewCommitSha = commitSha)
+
+  /** Call with [mutex] held. */
+  private fun setDrafts(newDrafts: List<GiteaDraftComment>) {
+    if (newDrafts != drafts) {
+      drafts = newDrafts
+      draftStore.save(newDrafts)
+    }
+  }
+
+  /** Changes a draft locally ([onDraft] returns `null` to delete it), any other comment on the server – also a draft that got there while the caller still showed it as one. */
+  private suspend fun changeComment(commentId: Long, onDraft: (GiteaDraftComment) -> GiteaDraftComment?, onServer: suspend (Long) -> Unit) {
+    if (!isDraft(commentId)) {
+      change { onServer(commentId) }
+      return
+    }
+    val changedLocally = changeMutex.withLock {
+      mutex.withLock {
+        drafts.any { it.id == commentId }.also { isLocal ->
+          if (isLocal) {
+            setDrafts(drafts.mapNotNull { draft ->
+              when (draft.id) {
+                commentId -> onDraft(draft)
+                else -> draft
+              }
+            })
+            publish()
+          }
+        }
+      }
+    }
+    if (!changedLocally) {
+      change {
+        val serverId = mutex.withLock { sentDrafts[commentId]?.let { serverState?.getOrNull()?.findSent(it) } }
+        onServer(serverId ?: error(GiteaBundle.message("review.comment.gone")))
+      }
+    }
   }
 
   private suspend fun loadState(): GiteaPullRequestReviewState = coroutineScope {
@@ -209,6 +336,25 @@ class GiteaPullRequestReviewData(
     val pending = currentUserLogin?.let { login -> reviews.firstOrNull { it.state == "PENDING" && it.user?.login.equals(login, ignoreCase = true) } }
     GiteaPullRequestReviewState(reviews, GiteaReviewThread.build(reviews, comments), pending)
   }
+
+  private fun GiteaPullRequestReviewState.ownComments(): List<Pair<GiteaReviewThread, GiteaReviewComment>> =
+    threads.flatMap { thread -> thread.comments.filter { it.author?.login.equals(currentUserLogin, ignoreCase = true) }.map { thread to it } }
+
+  /** The id of the comment that [sent] became: one that wasn't there before it was sent, except those in [taken]. */
+  private fun GiteaPullRequestReviewState.findSent(sent: SentDraft, taken: Set<Long> = emptySet()): Long? =
+    ownComments().firstOrNull { (thread, comment) ->
+      comment.id !in sent.knownCommentIds && comment.id !in taken && thread.path == sent.sent.path && thread.side == sent.sent.side &&
+      thread.line == sent.sent.line && normalized(comment.body) == normalized(sent.sent.body)
+    }?.second?.id
+
+  private fun GiteaPullRequestReviewState.isOnlyPendingComment(commentId: Long): Boolean {
+    val pending = pendingReview ?: return false
+    // commentsCount also has file-level comments, which are no threads
+    return pending.body.isNullOrBlank() && pending.commentsCount <= 1 &&
+           threads.filter { it.reviewId == pending.id }.flatMap { it.comments }.singleOrNull()?.id == commentId
+  }
+
+  private fun normalized(body: String): String = body.replace("\r\n", "\n").trim()
 
   private fun isDraft(commentId: Long) = commentId < 0
 
@@ -224,18 +370,21 @@ class GiteaPullRequestReviewData(
    */
   private suspend fun change(block: suspend () -> Unit) {
     cs.async {
-      try {
-        block()
-      }
-      finally {
-        withContext(NonCancellable) { load() }
+      changeMutex.withLock {
+        try {
+          block()
+        }
+        finally {
+          withContext(NonCancellable) { load() }
+        }
       }
     }.await()
   }
 
-  /** A review comment kept locally until the review is submitted; [id] is negative to tell it from server comments. */
-  private data class Draft(val id: Long, val path: String, val side: Side, val line: Int, val commitSha: String, val body: String,
-                           val createdAt: Date, val updatedAt: Date? = null)
+  private class PlacedDrafts(val sendable: List<GiteaDraftComment>, val unplaceable: List<GiteaDraftComment>)
+
+  /** [sent] is what Gitea got ([original] moved to the current diff); [knownCommentIds] are the user's comments before that. */
+  private class SentDraft(val sent: GiteaDraftComment, val original: GiteaDraftComment?, val knownCommentIds: Set<Long>)
 
   private companion object {
     /** Review id of draft threads while the server has no pending review of the user. */

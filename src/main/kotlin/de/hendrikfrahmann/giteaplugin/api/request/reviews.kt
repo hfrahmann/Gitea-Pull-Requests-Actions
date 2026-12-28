@@ -43,7 +43,8 @@ data class GiteaCreateReviewRequest(
 /**
  * `POST …/pulls/{index}/reviews`. With [GiteaReviewEvent.PENDING] the comments go to the user's pending review
  * (created if needed); with [GiteaReviewEvent.COMMENT] and one comment it is a single comment. Every call adds a
- * "reviewed" entry to the PR timeline, also with [GiteaReviewEvent.PENDING].
+ * "reviewed" entry to the PR timeline, before 28.4 also with [GiteaReviewEvent.PENDING]. The body and commit replace those
+ * of an existing pending review. If submitting fails (e.g. approving a closed PR), the comments stay in the pending review.
  */
 suspend fun GiteaApi.createReview(repository: GiteaRepositoryPath, number: Long, request: GiteaCreateReviewRequest): GiteaReviewDTO =
   loadJsonValue<GiteaReviewDTO>(request(server.repoApiUri(repository, "pulls", number.toString(), "reviews"))

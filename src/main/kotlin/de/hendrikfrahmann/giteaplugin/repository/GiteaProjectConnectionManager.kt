@@ -11,6 +11,7 @@ import de.hendrikfrahmann.giteaplugin.authentication.accounts.GiteaAccount
 import de.hendrikfrahmann.giteaplugin.authentication.accounts.GiteaAccountCredentials
 import de.hendrikfrahmann.giteaplugin.authentication.accounts.GiteaAccountManager
 import de.hendrikfrahmann.giteaplugin.authentication.accounts.getClient
+import de.hendrikfrahmann.giteaplugin.pullrequest.data.GiteaPendingReviewState
 import de.hendrikfrahmann.giteaplugin.settings.GiteaSettings
 import git4idea.remote.hosting.HostedGitRepositoryConnectionFactory
 import git4idea.remote.hosting.SingleHostedGitRepositoryConnectionManager
@@ -64,7 +65,13 @@ class GiteaProjectConnectionManager(private val project: Project, cs: CoroutineS
 
   init {
     cs.launch {
-      accountManager.accountsState.collect(::onAccountsChanged)
+      var known = emptySet<GiteaAccount>()
+      accountManager.accountsState.collect { accounts ->
+        val ids = accounts.mapTo(HashSet()) { it.id }
+        known.filter { it.id !in ids }.forEach { GiteaPendingReviewState.getInstance(project).forgetAccount(it.id) }
+        known = accounts
+        onAccountsChanged(accounts)
+      }
     }
   }
 
