@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.1.2] - 2026-12-28
 
+### Added
+
+- Pull request list: quick filter "Reviewed by me" and a "Review" filter for the pull requests you have already reviewed.
+
 ### Fixed
 
 - "window with id="Gitea Pull Requests" is already registered" error when another Gitea plugin is installed: the tool
