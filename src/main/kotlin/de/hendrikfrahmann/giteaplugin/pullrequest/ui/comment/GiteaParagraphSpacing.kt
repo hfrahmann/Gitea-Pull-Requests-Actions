@@ -1,9 +1,7 @@
 package de.hendrikfrahmann.giteaplugin.pullrequest.ui.comment
 
 import com.intellij.util.ui.JBUI
-import com.intellij.util.ui.StyleSheetUtil
 import org.jetbrains.annotations.VisibleForTesting
-import javax.swing.text.html.StyleSheet
 
 /**
  * Space between the paragraphs of a comment. The platform's `SimpleHtmlPane` sets the padding of every `<p>` to 0, so text
@@ -29,6 +27,9 @@ internal object GiteaParagraphSpacing {
     "$previousEnd<p$marked>"
   }
 
-  /** For the pane that shows [mark]ed HTML. */
-  fun styleSheet(): StyleSheet = StyleSheetUtil.loadStyleSheet("p.$FOLLOWING_CLASS { margin-top: ${JBUI.scale(GAP)}px; }")
+  /** The start tag of a [mark]ed paragraph without the space above. */
+  fun unmark(startTag: String): String = startTag.replace(" class=\"$FOLLOWING_CLASS\"", "").replace("$FOLLOWING_CLASS ", "")
+
+  /** For the pane that shows [mark]ed HTML, see [GiteaCommentStyles]. */
+  fun css(): String = "p.$FOLLOWING_CLASS { margin-top: ${JBUI.scale(GAP)}px; }\n"
 }

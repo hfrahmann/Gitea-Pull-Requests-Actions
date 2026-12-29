@@ -75,6 +75,9 @@ class GiteaPullRequestDetailsIntegrationTest {
     val status = api.loadCombinedStatus(playground, pr.head.sha)
     assertTrue(status.statuses.isNotEmpty(), "run the playground CI once (seed-gitea.sh)")
 
+    // like the web UI for comments, not joined as in a README
+    val lines = api.renderMarkdown("A\nB", playground)
+    assertTrue(Regex("A<br\\s*/?>\\s*B").containsMatchIn(lines), lines)
     val html = api.renderMarkdown("**bold** #1", playground)
     assertTrue("<strong>bold</strong>" in html, html)
   }

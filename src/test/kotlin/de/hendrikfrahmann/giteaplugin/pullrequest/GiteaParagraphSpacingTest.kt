@@ -3,6 +3,7 @@ package de.hendrikfrahmann.giteaplugin.pullrequest
 import com.intellij.collaboration.ui.SimpleHtmlPane
 import com.intellij.collaboration.ui.setHtmlBody
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import de.hendrikfrahmann.giteaplugin.pullrequest.ui.comment.GiteaCommentStyles
 import de.hendrikfrahmann.giteaplugin.pullrequest.ui.comment.GiteaMarkdown
 import de.hendrikfrahmann.giteaplugin.pullrequest.ui.comment.GiteaParagraphSpacing
 import javax.swing.JEditorPane
@@ -56,7 +57,7 @@ class GiteaParagraphSpacingTest : BasePlatformTestCase() {
 
   private fun pane(html: String, styled: Boolean): JEditorPane {
     val pane = when {
-      styled -> SimpleHtmlPane(additionalStyleSheet = GiteaParagraphSpacing.styleSheet(), addBrowserListener = false)
+      styled -> SimpleHtmlPane(additionalStyleSheet = GiteaCommentStyles.styleSheet(), addBrowserListener = false)
       else -> SimpleHtmlPane(addBrowserListener = false)
     }
     pane.setHtmlBody(GiteaParagraphSpacing.mark(html))

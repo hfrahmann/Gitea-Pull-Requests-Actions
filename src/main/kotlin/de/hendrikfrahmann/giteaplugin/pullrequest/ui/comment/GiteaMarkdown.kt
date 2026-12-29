@@ -8,7 +8,8 @@ import de.hendrikfrahmann.giteaplugin.repository.GiteaProjectConnection
 /**
  * Markdown → HTML for descriptions and comments: Gitea's own rendering (`POST /markdown`, so `#1`/`@user` links match
  * the web UI), or [renderLocally] for anonymous connections – Gitea answers `401` there. Code blocks are highlighted
- * with the editor's colours ([GiteaCodeBlocks]), paragraphs marked for their spacing ([GiteaParagraphSpacing]).
+ * with the editor's colours ([GiteaCodeBlocks]), paragraphs marked for their spacing ([GiteaParagraphSpacing]), line breaks
+ * made visible ([GiteaHtmlLineBreaks]) and tables marked for their borders ([GiteaTableBorders]).
  */
 object GiteaMarkdown {
   suspend fun render(project: Project, connection: GiteaProjectConnection, text: String): String {
@@ -16,8 +17,11 @@ object GiteaMarkdown {
       connection.isAnonymous -> renderLocally(text)
       else -> connection.api.renderMarkdown(text, connection.repo.repository.path)
     }
-    return GiteaParagraphSpacing.mark(GiteaCodeBlocks.highlight(project, html))
+    return prepare(GiteaCodeBlocks.highlight(project, html))
   }
+
+  /** Works around what the comment panes can't show; they need [GiteaCommentStyles]. */
+  internal fun prepare(html: String): String = GiteaTableBorders.mark(GiteaHtmlLineBreaks.split(GiteaParagraphSpacing.mark(html)))
 
   /**
    * A small subset of markdown, enough to read PRs without a login: headings, paragraphs, lists, quotes, fenced code,
