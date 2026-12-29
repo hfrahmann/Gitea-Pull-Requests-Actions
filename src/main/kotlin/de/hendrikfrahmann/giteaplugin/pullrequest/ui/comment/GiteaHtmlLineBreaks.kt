@@ -117,5 +117,5 @@ internal object GiteaHtmlLineBreaks {
                                            "tfoot", "tr", "td", "th", "caption", "details", "section", "center")
 
   /** Only white space and ends of inline tags up to the end of the block. */
-  private val AT_BLOCK_END = Regex("""(?:\s|</(?!(?:${BLOCKS.joinToString("|")})\b)[^>]*>)*(?:$|</)""", RegexOption.IGNORE_CASE)
+  private val AT_BLOCK_END = Regex("""(?:\s|</(?!${BLOCKS.joinToString("|") { "$it\\b" }})[^>]*>)*(?:$|</)""", RegexOption.IGNORE_CASE)
 }
