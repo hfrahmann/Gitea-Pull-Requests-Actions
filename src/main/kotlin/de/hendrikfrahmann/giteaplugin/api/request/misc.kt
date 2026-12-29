@@ -19,11 +19,12 @@ private data class GiteaMarkdownRequest(
 )
 
 /**
- * `POST /markdown` – Gitea's own rendering (GFM, `#123` and `@user` links resolved in [context]).
+ * `POST /markdown` – Gitea's own rendering of a comment or description (`#123` and `@user` links resolved in [context]).
+ * Mode `comment` keeps single line breaks like the web UI, `gfm` joins the lines as in a README.
  * Links in the result are absolute and use the server's `ROOT_URL`.
  */
 suspend fun GiteaApi.renderMarkdown(text: String, context: GiteaRepositoryPath?): String =
-  loadText(request(server.apiUri("markdown")).jsonBody("POST", GiteaMarkdownRequest(text, "gfm", context?.toString())).build())
+  loadText(request(server.apiUri("markdown")).jsonBody("POST", GiteaMarkdownRequest(text, "comment", context?.toString())).build())
 
 /** `GET /repos/{o}/{r}/issues?state=all&q=…` – issues and PRs for `#` completion (newest first; [text] `null` = latest). */
 suspend fun GiteaApi.searchIssues(repository: GiteaRepositoryPath, text: String?, limit: Int = 20): List<GiteaIssueDTO> =

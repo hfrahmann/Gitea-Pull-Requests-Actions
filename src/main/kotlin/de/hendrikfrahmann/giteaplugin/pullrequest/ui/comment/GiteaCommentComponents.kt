@@ -114,7 +114,7 @@ object GiteaCommentComponents {
    */
   fun createBodyPane(cs: CoroutineScope, ctx: GiteaCommentContext, body: String): JEditorPane {
     val rendered = MarkdownCache.cached(body)
-    val pane = SimpleHtmlPane(additionalStyleSheet = GiteaParagraphSpacing.styleSheet(), addBrowserListener = false,
+    val pane = SimpleHtmlPane(additionalStyleSheet = GiteaCommentStyles.styleSheet(), addBrowserListener = false,
                               customImageLoader = ctx.imageLoader).apply {
       GiteaHtmlLineBreaking.install(this)
       setHtmlBody(rendered ?: plainHtml(body))
@@ -142,7 +142,7 @@ object GiteaCommentComponents {
     }
   }
 
-  fun plainHtml(text: String): String = StringUtil.escapeXmlEntities(text).replace("\n", "<br/>")
+  fun plainHtml(text: String): String = GiteaHtmlLineBreaks.split(StringUtil.escapeXmlEntities(text).replace("\n", "<br/>"))
 
   /**
    * A comment with author avatar and title; edit/delete buttons when [onEdit]/[onDelete] are given, reactions (picker
